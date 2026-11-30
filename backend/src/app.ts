@@ -14,6 +14,7 @@ import { adminSettingsRoutes } from './routes/admin-settings.ts';
 import { adminUserRoutes } from './routes/admin-users.ts';
 import { aiRoutes } from './routes/ai.ts';
 import { analysisRoutes } from './routes/analysis.ts';
+import { contactRoutes } from './routes/contact.ts';
 import { entryRoutes } from './routes/entries.ts';
 import { exportRoutes } from './routes/export.ts';
 import { googleRoutes } from './routes/google.ts';
@@ -110,6 +111,7 @@ export async function buildApp(deps: AppDeps) {
   await app.register(analysisRoutes, deps);
   await app.register(exportRoutes, deps);
   await app.register(legalRoutes, deps);
+  await app.register(contactRoutes, deps);
   await app.register(aiRoutes, {
     ...deps,
     aiProviders:

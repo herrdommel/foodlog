@@ -46,6 +46,7 @@ export default defineConfig({
         SMTP_HOST: '127.0.0.1',
         SMTP_PORT: '1025',
         SMTP_FROM: 'Foodlog <foodlog@example.com>',
+        CONTACT_TO: 'operator@example.com',
       },
     },
     {

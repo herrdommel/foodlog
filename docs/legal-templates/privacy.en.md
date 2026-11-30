@@ -27,6 +27,8 @@ Foodlog I/O is a diary in which you record food, drinks, symptoms, stool consist
 
 **Emails.** We send emails that are needed for your account (confirmation, password reset, email change, invitations). They are sent through [NAME OF THE MAIL SERVER OR PROVIDER].
 
+**Contact form.** If you write to us through the contact form, we process your name, email address and message to answer it. The details are sent by email to our mailbox and are not stored in the application. [RETENTION OF ENQUIRIES, FOR EXAMPLE: We delete the enquiry six months after it was handled.] Legal basis: legitimate interest in answering enquiries, Art. 6(1)(f) GDPR, and for contract-related enquiries Art. 6(1)(b) GDPR.
+
 ## 4. Optional services
 
 **Sign in with Google.** If you choose it, you are redirected to Google. Google tells us your email address, your name and that the address is verified. Google's privacy policy applies to its processing.

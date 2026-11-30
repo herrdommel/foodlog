@@ -6,6 +6,7 @@ import {
   IconChevronDown,
   IconInfoCircle,
   IconLicense,
+  IconMail,
   IconShieldLock,
 } from '@tabler/icons-react';
 import { useLogout, useMe } from '../api/hooks.ts';
@@ -41,6 +42,10 @@ export function LegalLinks() {
           <IconInfoCircle size={16} aria-hidden="true" />
           {t('legal.imprint')}
         </Link>
+        <Link to="/contact" className="inline-flex items-center gap-1.5 hover:underline">
+          <IconMail size={16} aria-hidden="true" />
+          {t('legal.contact')}
+        </Link>
         <a
           href={SOURCE_URL}
           target="_blank"
@@ -72,14 +77,12 @@ export function PublicLayout({
   wide?: boolean;
 }) {
   return (
-    <div
-      className={`mx-auto flex min-h-screen w-full flex-col gap-8 px-4 py-8 ${wide ? 'max-w-3xl' : 'max-w-md'}`}
-    >
+    <div className="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-8 px-4 py-8">
       <header className="flex items-center justify-between">
         <Logo />
         <LanguageSwitch />
       </header>
-      <main className="flex-1">{children}</main>
+      <main className={`mx-auto w-full flex-1 ${wide ? 'max-w-3xl' : 'max-w-md'}`}>{children}</main>
       <LegalLinks />
     </div>
   );

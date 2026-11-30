@@ -133,6 +133,7 @@
     "invalid_ingredient": "Unbekannte Zutat.",
     "cannot_modify_self": "Du kannst dich nicht selbst herabstufen oder deaktivieren.",
     "mail_failed": "Die E-Mail konnte nicht gesendet werden.",
+    "contact_unavailable": "Das Kontaktformular ist im Moment nicht verfügbar.",
     "invite_used": "Diese Einladung wurde bereits verwendet.",
     "feature_disabled": "Diese Funktion ist deaktiviert.",
     "forbidden": "Dafür fehlt die Berechtigung.",
@@ -560,7 +561,7 @@
     },
     "consent": {
       "title": "Einwilligung für die Auswertung",
-      "text": "Wenn du die Auswertung startest, werden deine Gesundheitsdaten (Einträge des gewählten Zeitraums, auch Schlaf und Stress, falls du sie einträgst, und die statistische Voranalyse, ohne Name, E-Mail und Notizen) an den gewählten Anbieter gesendet und dort verarbeitet. Das sind Daten besonderer Kategorie nach Art. 9 DSGVO. Die Datenschutzerklärung des Anbieters gilt zusätzlich. Du kannst die Einwilligung jederzeit widerrufen.",
+      "text": "Wenn du die Auswertung startest, werden deine Gesundheitsdaten (Einträge des gewählten Zeitraums, auch Schlaf und Stress, falls du sie einträgst, und die statistische Voranalyse, ohne Name, E-Mail und Notizen) an den gewählten Anbieter gesendet und dort verarbeitet. Das sind Daten besonderer Kategorie nach Art. 9 DSGVO. Die Anbieter sitzen in den USA, dort besteht möglicherweise kein dem EU-Recht gleichwertiger Datenschutz, zum Beispiel können Behörden auf Daten zugreifen. Die Datenschutzerklärung des Anbieters gilt zusätzlich. Du kannst die Einwilligung jederzeit widerrufen.",
       "checkbox": "Ich willige ein, dass diese Daten bei Start der KI-Auswertung an den gewählten Anbieter gesendet werden.",
       "given": "Einwilligung erteilt am {{date}}",
       "withdraw": "Einwilligung widerrufen",
@@ -589,13 +590,14 @@
     "link": "KI-Auswertung",
     "photoConsent": {
       "title": "Einwilligung für Fotos",
-      "text": "Wenn du die Foto-Erkennung nutzt, wird das gewählte Foto an den ausgewählten Anbieter gesendet und dort ausgewertet. Es wird vorher verkleinert und von Metadaten wie dem Standort befreit und von Foodlog I/O nicht gespeichert. Ein Foto kann mehr zeigen, als du beabsichtigst, zum Beispiel Personen oder Dokumente. Zusätzlich gilt die Datenschutzerklärung des Anbieters. Du kannst deine Einwilligung jederzeit widerrufen.",
+      "text": "Wenn du die Foto-Erkennung nutzt, wird das gewählte Foto an den ausgewählten Anbieter gesendet und dort ausgewertet. Es wird vorher verkleinert und von Metadaten wie dem Standort befreit und von Foodlog I/O nicht gespeichert. Ein Foto kann mehr zeigen, als du beabsichtigst, zum Beispiel Personen oder Dokumente. Die Anbieter sitzen in den USA, dort besteht möglicherweise kein dem EU-Recht gleichwertiger Datenschutz, zum Beispiel können Behörden auf Daten zugreifen. Zusätzlich gilt die Datenschutzerklärung des Anbieters. Du kannst deine Einwilligung jederzeit widerrufen.",
       "checkbox": "Ich willige ein, dass Fotos, die ich auswähle, bei der Foto-Erkennung an den ausgewählten Anbieter gesendet werden."
     }
   },
   "legal": {
     "privacy": "Datenschutzerklärung",
     "imprint": "Impressum",
+    "contact": "Kontakt",
     "source": "Quellcode",
     "thirdParty": "Drittanbieter-Lizenzen",
     "footer": "Rechtliches",
@@ -603,6 +605,15 @@
     "onlyGerman": "Dieser Text liegt nur auf Deutsch vor.",
     "onlyEnglish": "This text is only available in English.",
     "loading": "Wird geladen …"
+  },
+  "contact": {
+    "title": "Kontakt",
+    "intro": "Fragen, Feedback oder eine Datenschutzanfrage? Schreib uns, wir antworten per E-Mail.",
+    "message": "Nachricht",
+    "website": "Website (leer lassen)",
+    "privacy": "Wir verwenden deinen Namen, deine E-Mail-Adresse und deine Nachricht nur, um dir zu antworten. Die Nachricht wird nicht in der App gespeichert, sondern an unser Postfach gesendet.",
+    "send": "Nachricht senden",
+    "sent": "Danke, deine Nachricht wurde gesendet."
   },
   "barcode": {
     "open": "Barcode nachschlagen",

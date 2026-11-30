@@ -15,6 +15,11 @@ export async function createInvite(request: APIRequestContext): Promise<string> 
   return ((await response.json()) as { token: string }).token;
 }
 
+export async function mailsTo(request: APIRequestContext, to: string) {
+  const response = await request.get(`${BACKEND}/__test/mail`, { params: { to } });
+  return (await response.json()) as { replyTo?: string; subject: string; text: string }[];
+}
+
 export async function latestMailLink(
   request: APIRequestContext,
   to: string,

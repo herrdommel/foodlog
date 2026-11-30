@@ -27,6 +27,8 @@ Foodlog I/O ist ein Tagebuch, in dem du Essen, Getränke, Symptome, Stuhlkonsist
 
 **E-Mails.** Wir senden E-Mails, die für dein Konto nötig sind (Bestätigung, Passwort zurücksetzen, E-Mail-Änderung, Einladungen). Sie werden über [NAME DES MAILSERVERS ODER ANBIETERS] versendet.
 
+**Kontaktformular.** Wenn du uns über das Kontaktformular schreibst, verarbeiten wir deinen Namen, deine E-Mail-Adresse und deine Nachricht, um sie zu beantworten. Die Angaben werden per E-Mail an unser Postfach gesendet und nicht in der Anwendung gespeichert. [AUFBEWAHRUNGSDAUER DER ANFRAGEN, Z. B.: Wir löschen die Anfrage sechs Monate nach Abschluss der Bearbeitung.] Rechtsgrundlage: berechtigtes Interesse an der Beantwortung von Anfragen, Art. 6 Abs. 1 lit. f DSGVO, bei vertragsbezogenen Anfragen Art. 6 Abs. 1 lit. b DSGVO.
+
 ## 4. Optionale Dienste
 
 **Anmeldung mit Google.** Wenn du sie wählst, wirst du zu Google weitergeleitet. Google teilt uns deine E-Mail-Adresse, deinen Namen und die Bestätigung der Adresse mit. Für die Verarbeitung durch Google gilt dessen Datenschutzerklärung.

@@ -42,6 +42,7 @@ Copy `deploy/env.production.example` to `/opt/foodlog/.env.production` (mode `60
 - `FOODLOG_SUBNET`, `FOODLOG_PORT`, `DATABASE_URL`: see above.
 - `API_KEY_ENCRYPTION_KEY`: `openssl rand -base64 32`. **Back it up separately from the database.** Without it the stored AI keys and the secrets of authenticator apps are unreadable: users have to enter their AI keys again and sign in with a recovery code or ask an administrator to reset their second factor. To rotate it, put the new key in `API_KEY_ENCRYPTION_KEY`, the old one in `API_KEY_ENCRYPTION_KEY_PREVIOUS`, restart, and ask users to re-save their keys over time (new values are written with the new key).
 - SMTP settings for verification and reset mails. The sender must be allowed to send for your domain (SPF/DKIM).
+- `CONTACT_TO`: the mailbox that receives messages from the contact form (`/contact`). The imprint should link to the form. The messages are not stored in the app, so the mailbox is where they live (mention that in the privacy text).
 - Optional: Google sign-in. In the Google Cloud console create an OAuth client (web application) with the redirect URI `https://<your-domain>/api/auth/google/callback` and enter client id and secret.
 
 Optional: `OPEN_FOOD_FACTS_URL` (default `https://world.openfoodfacts.org`) for the barcode lookup. The backend needs outgoing HTTPS access to it, and to the AI providers if you enable them. Only the barcode number leaves the server.
