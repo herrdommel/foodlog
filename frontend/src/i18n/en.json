@@ -561,7 +561,7 @@
     },
     "consent": {
       "title": "Consent for the analysis",
-      "text": "When you start the analysis, your health data (entries of the selected period including sleep and stress if you track them, and the statistical pre-analysis, without name, email and notes) is sent to the selected provider and processed there. This is special category data under Art. 9 GDPR. The provider's privacy policy applies in addition. You can withdraw your consent at any time.",
+      "text": "When you start the analysis, your health data (entries of the selected period including sleep and stress if you track them, and the statistical pre-analysis, without name, email and notes) is sent to the selected provider and processed there. This is special category data under Art. 9 GDPR. The providers are based in the USA, where data protection may not be equivalent to EU law, for example authorities may be able to access data. The provider's privacy policy applies in addition. You can withdraw your consent at any time.",
       "checkbox": "I consent to this data being sent to the selected provider when I start the AI analysis.",
       "given": "Consent given on {{date}}",
       "withdraw": "Withdraw consent",
@@ -590,7 +590,7 @@
     "link": "AI analysis",
     "photoConsent": {
       "title": "Consent for photos",
-      "text": "When you use photo recognition, the photo you choose is sent to the selected provider and analysed there. It is reduced in size and stripped of metadata such as the location before it is sent, and it is not stored by Foodlog I/O. A photo can show more than you intend, for example people or documents. The provider's privacy policy applies in addition. You can withdraw your consent at any time.",
+      "text": "When you use photo recognition, the photo you choose is sent to the selected provider and analysed there. It is reduced in size and stripped of metadata such as the location before it is sent, and it is not stored by Foodlog I/O. A photo can show more than you intend, for example people or documents. The providers are based in the USA, where data protection may not be equivalent to EU law, for example authorities may be able to access data. The provider's privacy policy applies in addition. You can withdraw your consent at any time.",
       "checkbox": "I consent to photos I choose being sent to the selected provider when I use photo recognition."
     }
   },

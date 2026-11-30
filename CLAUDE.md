@@ -184,6 +184,7 @@ Web app for tracking food, stool consistency (Bristol scale), symptoms and medic
 - Legal pages: the operator provides `privacy.<lang>.md` and `imprint.<lang>.md` in `LEGAL_DIR`; nothing personal lives in this repo. Missing files show "not configured". The frontend renders them with a small safe Markdown renderer (`components/Markdown.tsx`, no HTML, only http, https and mailto links).
 - Legal text on the page and in `docs/legal-templates` is a developer draft, not legal advice. It needs a review before go-live.
 - Contact form (`/contact`, `POST /api/contact`): public, no storage, the message is mailed to `CONTACT_TO` with the visitor as Reply-To. Without `CONTACT_TO` it answers 404 `contact_unavailable`. Spam protection is a rate limit (5 per 10 minutes per IP), a hidden honeypot field (`website`, answered with a fake success) and size limits, no captcha on purpose. The imprint links to it; the privacy text says the message lives in the operator's mailbox, so keep the retention sentence in `docs/legal-templates` accurate.
+- The AI consent texts mention the transfer to the USA (Art. 49 GDPR needs that information). Nothing is live yet, so the consent versions were not bumped for that change; bump `AI_CONSENT_VERSION` and `AI_PHOTO_CONSENT_VERSION` for any later wording change.
 
 ## Deployment notes
 
