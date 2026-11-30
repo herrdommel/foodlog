@@ -1,5 +1,6 @@
 export * from './admin.ts';
 export * from './auth.ts';
+export * from './contact.ts';
 export * from './features.ts';
 export * from './ingredient-names.ts';
 export * from './mfa.ts';

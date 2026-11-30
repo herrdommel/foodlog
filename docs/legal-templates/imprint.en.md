@@ -9,7 +9,7 @@ Information according to section 5 DDG (German Digital Services Act)
 ## Contact
 
 Email: [EMAIL ADDRESS]
-[PHONE OR CONTACT FORM: a second fast way of contact is required]
+Contact form: [LINK TO THE CONTACT FORM, FOR EXAMPLE https://YOUR-DOMAIN/contact]
 
 ## Responsible for the content
 

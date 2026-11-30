@@ -3,6 +3,7 @@ import type { Config } from '../config.ts';
 
 export interface MailMessage {
   to: string;
+  replyTo?: string;
   subject: string;
   text: string;
 }

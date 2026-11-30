@@ -133,6 +133,7 @@
     "invalid_ingredient": "Unknown ingredient.",
     "cannot_modify_self": "You cannot demote or deactivate yourself.",
     "mail_failed": "The email could not be sent.",
+    "contact_unavailable": "The contact form is not available at the moment.",
     "invite_used": "This invitation was already used.",
     "feature_disabled": "This feature is disabled.",
     "forbidden": "You do not have permission for this.",
@@ -560,7 +561,7 @@
     },
     "consent": {
       "title": "Consent for the analysis",
-      "text": "When you start the analysis, your health data (entries of the selected period including sleep and stress if you track them, and the statistical pre-analysis, without name, email and notes) is sent to the selected provider and processed there. This is special category data under Art. 9 GDPR. The provider's privacy policy applies in addition. You can withdraw your consent at any time.",
+      "text": "When you start the analysis, your health data (entries of the selected period including sleep and stress if you track them, and the statistical pre-analysis, without name, email and notes) is sent to the selected provider and processed there. This is special category data under Art. 9 GDPR. The providers are based in the USA, where data protection may not be equivalent to EU law, for example authorities may be able to access data. The provider's privacy policy applies in addition. You can withdraw your consent at any time.",
       "checkbox": "I consent to this data being sent to the selected provider when I start the AI analysis.",
       "given": "Consent given on {{date}}",
       "withdraw": "Withdraw consent",
@@ -589,13 +590,14 @@
     "link": "AI analysis",
     "photoConsent": {
       "title": "Consent for photos",
-      "text": "When you use photo recognition, the photo you choose is sent to the selected provider and analysed there. It is reduced in size and stripped of metadata such as the location before it is sent, and it is not stored by Foodlog I/O. A photo can show more than you intend, for example people or documents. The provider's privacy policy applies in addition. You can withdraw your consent at any time.",
+      "text": "When you use photo recognition, the photo you choose is sent to the selected provider and analysed there. It is reduced in size and stripped of metadata such as the location before it is sent, and it is not stored by Foodlog I/O. A photo can show more than you intend, for example people or documents. The providers are based in the USA, where data protection may not be equivalent to EU law, for example authorities may be able to access data. The provider's privacy policy applies in addition. You can withdraw your consent at any time.",
       "checkbox": "I consent to photos I choose being sent to the selected provider when I use photo recognition."
     }
   },
   "legal": {
     "privacy": "Privacy policy",
     "imprint": "Imprint",
+    "contact": "Contact",
     "source": "Source code",
     "thirdParty": "Third-party licenses",
     "footer": "Legal",
@@ -603,6 +605,15 @@
     "onlyGerman": "Dieser Text liegt nur auf Deutsch vor.",
     "onlyEnglish": "This text is only available in English.",
     "loading": "Loading …"
+  },
+  "contact": {
+    "title": "Contact",
+    "intro": "Questions, feedback or a privacy request? Write to us and we will answer by email.",
+    "message": "Message",
+    "website": "Website (leave empty)",
+    "privacy": "We use your name, email address and message only to answer you. The message is not stored in the app, it is sent to our mailbox.",
+    "send": "Send message",
+    "sent": "Thank you, your message has been sent."
   },
   "barcode": {
     "open": "Look up a barcode",

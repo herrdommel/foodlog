@@ -9,7 +9,7 @@ Angaben gemäß § 5 DDG
 ## Kontakt
 
 E-Mail: [E-MAIL-ADRESSE]
-[TELEFON ODER KONTAKTFORMULAR: eine zweite schnelle Kontaktmöglichkeit ist vorgeschrieben]
+Kontaktformular: [LINK ZUM KONTAKTFORMULAR, z. B. https://DEINE-DOMAIN/contact]
 
 ## Verantwortlich für den Inhalt
 
