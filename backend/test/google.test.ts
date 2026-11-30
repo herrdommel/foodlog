@@ -14,12 +14,12 @@ afterEach(async () => {
 
 function stubGoogle(profile: Record<string, unknown>): typeof fetch {
   return (async (input: RequestInfo | URL) => {
-    const url = String(input);
-    if (url.includes('oauth2.googleapis.com/token')) {
+    const url = new URL(String(input));
+    if (url.hostname === 'oauth2.googleapis.com' && url.pathname === '/token') {
       return Response.json({ access_token: 'access' });
     }
-    if (url.includes('openidconnect.googleapis.com')) return Response.json(profile);
-    throw new Error(`unexpected fetch ${url}`);
+    if (url.hostname === 'openidconnect.googleapis.com') return Response.json(profile);
+    throw new Error(`unexpected fetch ${url.href}`);
   }) as typeof fetch;
 }
 

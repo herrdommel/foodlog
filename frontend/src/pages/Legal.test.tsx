@@ -68,7 +68,7 @@ describe('legal pages', () => {
     mockGuest();
     legal({ 'privacy.en': '<script>window.hacked = true</script>\n\n[x](javascript:alert(1))' });
     renderApp('/privacy');
-    expect(await screen.findByText(/<script>/)).toBeInTheDocument();
+    expect(await screen.findByText(/<script>/i)).toBeInTheDocument();
     expect(document.querySelector('script')).toBeNull();
     expect((window as unknown as { hacked?: boolean }).hacked).toBeUndefined();
   });
