@@ -106,7 +106,8 @@ Web app for tracking food, stool consistency (Bristol scale), symptoms and medic
 ## CI/CD notes
 
 - Workflows: `ci.yml`, `codeql.yml`, `audit.yml` (weekly), `release.yml` (release-please, then image and frontend tarball publish in the same workflow). Deploy workflow is still to do.
-- Tags and PRs created with `GITHUB_TOKEN` do not trigger other workflows. That is why publishing lives inside `release.yml`. Consequence: CI does not run on the release-please PR itself; fix later with a GitHub App or PAT if it matters.
+- Tags created with `GITHUB_TOKEN` do not trigger other workflows. That is why publishing lives inside `release.yml`. CI and CodeQL runs on the release-please PR are created but wait until a maintainer clicks "Approve workflows to run". `CHANGELOG.md` and `.release-please-manifest.json` are generated and listed in `.prettierignore`, otherwise `format:check` fails on the release PR.
+- The GitHub ruleset "protect main" (set in GitHub, not in the repo) blocks deleting and force pushing the default branch and requires the checks `check`, `docker`, `deploy-scripts`, `e2e` and `analyze` for pull requests. Repository admins can bypass it, so direct pushes by the maintainer still work. When a CI job is renamed, update the required check names in the ruleset.
 - Docker base image is pinned by digest, Dependabot keeps it current.
 - `@foodlog/shared` is TypeScript source and a devDependency of the backend. `backend/build.mjs` (esbuild) bundles it into `dist/`, all other dependencies stay external. The frontend consumes it through Vite.
 - Backend integration tests run against a real MariaDB (`foodlog_test`, created by `docker/mariadb-init/`, a service container in CI).
