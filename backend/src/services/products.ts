@@ -54,6 +54,7 @@ export function createOpenFoodFacts(options: { baseUrl: string; fetch?: Fetch })
 
   return {
     async lookup(barcode: string): Promise<OffProduct | null> {
+      if (!/^\d{8,14}$/.test(barcode)) throw new ProductLookupError('not_found');
       const hit = cache.get(barcode);
       if (hit && Date.now() - hit.at < CACHE_TTL) return hit.product;
 

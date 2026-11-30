@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { resolve, sep } from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import { legalDocSchema, localeSchema } from '@foodlog/shared';
 import { z } from 'zod';
@@ -12,7 +12,11 @@ export async function legalRoutes(app: FastifyInstance, { config }: AppDeps) {
   app.get('/api/legal/:doc', async (request, reply) => {
     const { doc } = parseBody(z.object({ doc: legalDocSchema }), request.params);
     const { lang } = parseBody(z.object({ lang: localeSchema.default('de') }), request.query);
-    const file = resolve(config.LEGAL_DIR, `${doc}.${lang}.md`);
+    const root = resolve(config.LEGAL_DIR);
+    const file = resolve(root, `${doc}.${lang}.md`);
+    if (!file.startsWith(root + sep)) {
+      throw new AppError(404, 'not_configured', 'This document has not been provided yet');
+    }
     let text: string;
     try {
       text = await readFile(file, 'utf8');
