@@ -133,6 +133,7 @@
     "invalid_ingredient": "Unknown ingredient.",
     "cannot_modify_self": "You cannot demote or deactivate yourself.",
     "mail_failed": "The email could not be sent.",
+    "contact_unavailable": "The contact form is not available at the moment.",
     "invite_used": "This invitation was already used.",
     "feature_disabled": "This feature is disabled.",
     "forbidden": "You do not have permission for this.",
@@ -596,6 +597,7 @@
   "legal": {
     "privacy": "Privacy policy",
     "imprint": "Imprint",
+    "contact": "Contact",
     "source": "Source code",
     "thirdParty": "Third-party licenses",
     "footer": "Legal",
@@ -603,6 +605,15 @@
     "onlyGerman": "Dieser Text liegt nur auf Deutsch vor.",
     "onlyEnglish": "This text is only available in English.",
     "loading": "Loading …"
+  },
+  "contact": {
+    "title": "Contact",
+    "intro": "Questions, feedback or a privacy request? Write to us and we will answer by email.",
+    "message": "Message",
+    "website": "Website (leave empty)",
+    "privacy": "We use your name, email address and message only to answer you. The message is not stored in the app, it is sent to our mailbox.",
+    "send": "Send message",
+    "sent": "Thank you, your message has been sent."
   },
   "barcode": {
     "open": "Look up a barcode",

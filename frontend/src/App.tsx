@@ -12,6 +12,7 @@ import { AiPage } from './pages/Ai.tsx';
 import { AnalysisPage } from './pages/Analysis.tsx';
 import { DashboardPage } from './pages/Dashboard.tsx';
 import { IngredientsPage } from './pages/Ingredients.tsx';
+import { ContactPage } from './pages/Contact.tsx';
 import { LegalPage } from './pages/Legal.tsx';
 import { LandingPage } from './pages/Landing.tsx';
 import { LoginPage } from './pages/Login.tsx';
@@ -75,6 +76,7 @@ export function AppRoutes() {
       </Route>
       <Route path="/privacy" element={<LegalPage doc="privacy" />} />
       <Route path="/imprint" element={<LegalPage doc="imprint" />} />
+      <Route path="/contact" element={<ContactPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/verify-email" element={<VerifyEmailPage />} />
       <Route path="/confirm-email" element={<ConfirmEmailChangePage />} />

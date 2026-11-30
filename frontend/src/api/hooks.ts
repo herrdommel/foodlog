@@ -14,6 +14,7 @@ import type {
   AnalysisDto,
   AuditEntryDto,
   AuthConfig,
+  ContactInput,
   CreatedInviteDto,
   CustomIngredientDto,
   EntryDto,
@@ -195,6 +196,12 @@ export function useResendVerification() {
 export function useForgotPassword() {
   return useMutation({
     mutationFn: (email: string) => api('/api/auth/forgot-password', { body: { email } }),
+  });
+}
+
+export function useSendContact() {
+  return useMutation({
+    mutationFn: (body: ContactInput) => api('/api/contact', { body }),
   });
 }
 

@@ -133,6 +133,7 @@
     "invalid_ingredient": "Unbekannte Zutat.",
     "cannot_modify_self": "Du kannst dich nicht selbst herabstufen oder deaktivieren.",
     "mail_failed": "Die E-Mail konnte nicht gesendet werden.",
+    "contact_unavailable": "Das Kontaktformular ist im Moment nicht verfügbar.",
     "invite_used": "Diese Einladung wurde bereits verwendet.",
     "feature_disabled": "Diese Funktion ist deaktiviert.",
     "forbidden": "Dafür fehlt die Berechtigung.",
@@ -596,6 +597,7 @@
   "legal": {
     "privacy": "Datenschutzerklärung",
     "imprint": "Impressum",
+    "contact": "Kontakt",
     "source": "Quellcode",
     "thirdParty": "Drittanbieter-Lizenzen",
     "footer": "Rechtliches",
@@ -603,6 +605,15 @@
     "onlyGerman": "Dieser Text liegt nur auf Deutsch vor.",
     "onlyEnglish": "This text is only available in English.",
     "loading": "Wird geladen …"
+  },
+  "contact": {
+    "title": "Kontakt",
+    "intro": "Fragen, Feedback oder eine Datenschutzanfrage? Schreib uns, wir antworten per E-Mail.",
+    "message": "Nachricht",
+    "website": "Website (leer lassen)",
+    "privacy": "Wir verwenden deinen Namen, deine E-Mail-Adresse und deine Nachricht nur, um dir zu antworten. Die Nachricht wird nicht in der App gespeichert, sondern an unser Postfach gesendet.",
+    "send": "Nachricht senden",
+    "sent": "Danke, deine Nachricht wurde gesendet."
   },
   "barcode": {
     "open": "Barcode nachschlagen",
