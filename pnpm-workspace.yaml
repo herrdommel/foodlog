@@ -11,3 +11,4 @@ allowBuilds:
 
 overrides:
   '@esbuild-kit/core-utils>esbuild': ^0.25.0
+  cross-spawn: ^7.1.2
