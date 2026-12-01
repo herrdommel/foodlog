@@ -1,15 +1,24 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { IconBolt, IconBoltOff } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import type { BrowserMultiFormatReader } from '@zxing/browser';
 import { isValidBarcode } from '@foodlog/shared';
 import { createNativeDetector, firstBarcode, type NativeDetector } from '../lib/barcodeDetector.ts';
-import { openRearCamera, stopStream } from '../lib/camera.ts';
+import {
+  cameraFeatures,
+  focusOn,
+  openRearCamera,
+  setTorch,
+  stopStream,
+  type CameraFeatures,
+} from '../lib/camera.ts';
 import { hasTouchCamera } from '../lib/device.ts';
 import { Button, FilePicker, Notice } from './ui.tsx';
 
 type Controls = { stop: () => void };
 
 const SLOW_AFTER_MS = 15_000;
+const NO_FEATURES: CameraFeatures = { torch: false, tapFocus: false };
 
 // The scanner is large and only needed when someone actually scans, so it loads on demand.
 async function createReader(): Promise<BrowserMultiFormatReader> {
@@ -92,8 +101,12 @@ export function BarcodeScanner({
   const { t } = useTranslation();
   const video = useRef<HTMLVideoElement>(null);
   const controls = useRef<Controls | null>(null);
+  const track = useRef<MediaStreamTrack | null>(null);
   const [scanning, setScanning] = useState(false);
   const [slow, setSlow] = useState(false);
+  const [features, setFeatures] = useState(NO_FEATURES);
+  const [torchOn, setTorchOn] = useState(false);
+  const [focusRing, setFocusRing] = useState<{ x: number; y: number } | null>(null);
   const [failure, setFailure] = useState<{ text: string; attempt: number } | null>(null);
   const message = failure?.attempt === attempt ? failure.text : null;
   const setMessage = (text: string | null) => setFailure(text ? { text, attempt } : null);
@@ -102,6 +115,9 @@ export function BarcodeScanner({
   const stop = () => {
     controls.current?.stop();
     controls.current = null;
+    track.current = null;
+    setFeatures(NO_FEATURES);
+    setTorchOn(false);
     setScanning(false);
   };
 
@@ -168,6 +184,8 @@ export function BarcodeScanner({
     try {
       stream = await openRearCamera();
       const opened = stream;
+      track.current = opened.getVideoTracks()[0] ?? null;
+      setFeatures(cameraFeatures(track.current ?? undefined));
       const native = await createNativeDetector();
       const scan = native ? await startNative(native, opened) : await startZxing(opened);
       controls.current = {
@@ -181,6 +199,21 @@ export function BarcodeScanner({
       setScanning(false);
       setMessage(t('barcode.cameraFailed'));
     }
+  };
+
+  const toggleTorch = async () => {
+    if (!track.current) return;
+    if (await setTorch(track.current, !torchOn)) setTorchOn(!torchOn);
+  };
+
+  const focusAt = (event: MouseEvent<HTMLElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (!track.current || !features.tapFocus || rect.width === 0 || rect.height === 0) return;
+    const x = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+    const y = Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height));
+    setFocusRing({ x, y });
+    window.setTimeout(() => setFocusRing(null), 700);
+    void focusOn(track.current, x, y);
   };
 
   const readPhoto = async (file: File | undefined) => {
@@ -213,13 +246,29 @@ export function BarcodeScanner({
             {t('barcode.stopCamera')}
           </Button>
         )}
+        {scanning && features.torch && (
+          <Button
+            type="button"
+            variant="secondary"
+            aria-pressed={torchOn}
+            className="inline-flex w-full items-center justify-center gap-2 sm:w-auto"
+            onClick={() => void toggleTorch()}
+          >
+            {torchOn ? (
+              <IconBoltOff size={18} aria-hidden="true" />
+            ) : (
+              <IconBolt size={18} aria-hidden="true" />
+            )}
+            {t('barcode.torch')}
+          </Button>
+        )}
         {!live && hasTouchCamera() && (
           <FilePicker label={t('media.camera')} capture onFile={(file) => void readPhoto(file)} />
         )}
         <FilePicker label={t('media.library')} onFile={(file) => void readPhoto(file)} />
       </div>
       {scanning && (
-        <div className="relative">
+        <div role="presentation" className="relative" onClick={focusAt}>
           <video
             ref={video}
             muted
@@ -231,6 +280,13 @@ export function BarcodeScanner({
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-[10%] inset-y-[28%] rounded-lg border-2 border-cream/80"
           />
+          {focusRing && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute size-12 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-cream"
+              style={{ left: `${focusRing.x * 100}%`, top: `${focusRing.y * 100}%` }}
+            />
+          )}
         </div>
       )}
       {scanning && <p className="text-xs text-fg/75">{t('barcode.scanHint')}</p>}

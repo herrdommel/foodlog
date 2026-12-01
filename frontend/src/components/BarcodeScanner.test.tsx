@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderElement } from '../test/render.tsx';
@@ -220,6 +220,63 @@ describe('BarcodeScanner', () => {
     renderElement(<BarcodeScanner onDetected={vi.fn()} />);
     await userEvent.click(screen.getByRole('button', { name: 'Camera' }));
     await waitFor(() => expect(reader.decodeFromStream).toHaveBeenCalled());
+    expect(track.applyConstraints).not.toHaveBeenCalled();
+  });
+
+  it('offers a flashlight button only when the camera has a torch', async () => {
+    const { track } = withCamera({ capabilities: { torch: true } });
+    reader.decodeFromStream.mockResolvedValue({ stop: vi.fn() });
+    renderElement(<BarcodeScanner onDetected={vi.fn()} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Camera' }));
+    const torch = await screen.findByRole('button', { name: 'Flashlight' });
+    expect(torch).toHaveAttribute('aria-pressed', 'false');
+    await userEvent.click(torch);
+    expect(track.applyConstraints).toHaveBeenLastCalledWith({ advanced: [{ torch: true }] });
+    await waitFor(() => expect(torch).toHaveAttribute('aria-pressed', 'true'));
+    await userEvent.click(torch);
+    expect(track.applyConstraints).toHaveBeenLastCalledWith({ advanced: [{ torch: false }] });
+  });
+
+  it('has no flashlight button without a torch', async () => {
+    withCamera();
+    reader.decodeFromStream.mockResolvedValue({ stop: vi.fn() });
+    renderElement(<BarcodeScanner onDetected={vi.fn()} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Camera' }));
+    await screen.findByLabelText('Camera view');
+    expect(screen.queryByRole('button', { name: 'Flashlight' })).not.toBeInTheDocument();
+  });
+
+  it('focuses where the person taps when the camera supports it', async () => {
+    const { track } = withCamera({ capabilities: { focusMode: ['single-shot', 'continuous'] } });
+    reader.decodeFromStream.mockResolvedValue({ stop: vi.fn() });
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      width: 200,
+      height: 100,
+    } as DOMRect);
+    renderElement(<BarcodeScanner onDetected={vi.fn()} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Camera' }));
+    fireEvent.click(await screen.findByLabelText('Camera view'), { clientX: 100, clientY: 25 });
+    await waitFor(() =>
+      expect(track.applyConstraints).toHaveBeenCalledWith({
+        advanced: [{ focusMode: 'single-shot', pointsOfInterest: [{ x: 0.5, y: 0.25 }] }],
+      }),
+    );
+  });
+
+  it('ignores taps when the camera cannot focus on a point', async () => {
+    const { track } = withCamera();
+    reader.decodeFromStream.mockResolvedValue({ stop: vi.fn() });
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      width: 200,
+      height: 100,
+    } as DOMRect);
+    renderElement(<BarcodeScanner onDetected={vi.fn()} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Camera' }));
+    fireEvent.click(await screen.findByLabelText('Camera view'), { clientX: 100, clientY: 50 });
     expect(track.applyConstraints).not.toHaveBeenCalled();
   });
 

@@ -12,8 +12,18 @@ const ZOOM = 1.5;
 type ExtendedCapabilities = MediaTrackCapabilities & {
   focusMode?: string[];
   zoom?: { min: number; max: number; step: number };
+  torch?: boolean;
 };
-type ExtendedConstraintSet = MediaTrackConstraintSet & { focusMode?: string; zoom?: number };
+type ExtendedConstraintSet = MediaTrackConstraintSet & {
+  focusMode?: string;
+  zoom?: number;
+  torch?: boolean;
+  pointsOfInterest?: { x: number; y: number }[];
+};
+
+function capabilitiesOf(track: MediaStreamTrack | undefined): ExtendedCapabilities {
+  return (track?.getCapabilities?.() ?? {}) as ExtendedCapabilities;
+}
 
 const EXTRA_LENS = /ultra|wide|macro|depth|tele/i;
 const REAR = /back|rear|environment/i;
@@ -34,7 +44,7 @@ async function mainRearCamera(stream: MediaStream): Promise<string | null> {
 
 async function tune(track: MediaStreamTrack | undefined) {
   if (!track) return;
-  const capabilities = (track.getCapabilities?.() ?? {}) as ExtendedCapabilities;
+  const capabilities = capabilitiesOf(track);
   const advanced: ExtendedConstraintSet[] = [];
   if (capabilities.focusMode?.includes('continuous')) advanced.push({ focusMode: 'continuous' });
   if (capabilities.zoom && capabilities.zoom.max >= ZOOM) {
@@ -63,4 +73,43 @@ export async function openRearCamera(): Promise<MediaStream> {
   }
   await tune(stream.getVideoTracks()[0]);
   return stream;
+}
+
+export interface CameraFeatures {
+  torch: boolean;
+  tapFocus: boolean;
+}
+
+export function cameraFeatures(track: MediaStreamTrack | undefined): CameraFeatures {
+  const capabilities = capabilitiesOf(track);
+  return {
+    torch: capabilities.torch === true,
+    tapFocus: capabilities.focusMode?.includes('single-shot') === true,
+  };
+}
+
+export async function setTorch(track: MediaStreamTrack, on: boolean): Promise<boolean> {
+  try {
+    await track.applyConstraints({ advanced: [{ torch: on } as ExtendedConstraintSet] });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const REFOCUS_AFTER_MS = 1500;
+
+// `x` and `y` are fractions of the picture (0 to 1). After the focus pass the camera goes back to
+// continuous focus, otherwise it would stay where it was set.
+export async function focusOn(track: MediaStreamTrack, x: number, y: number): Promise<void> {
+  const capabilities = capabilitiesOf(track);
+  const point: ExtendedConstraintSet = {
+    focusMode: 'single-shot',
+    pointsOfInterest: [{ x, y }],
+  };
+  await track.applyConstraints({ advanced: [point] }).catch(() => undefined);
+  if (!capabilities.focusMode?.includes('continuous')) return;
+  await new Promise((resolve) => window.setTimeout(resolve, REFOCUS_AFTER_MS));
+  const again: ExtendedConstraintSet = { focusMode: 'continuous' };
+  await track.applyConstraints({ advanced: [again] }).catch(() => undefined);
 }

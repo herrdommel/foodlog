@@ -624,6 +624,7 @@
     "stopCamera": "Stop camera",
     "cameraView": "Camera view",
     "scanHint": "Hold the barcode steady and well lit in the picture, about a hand's width away. It has to be in focus.",
+    "torch": "Flashlight",
     "slowHint": "Nothing detected yet? Move a little closer or further away, add more light, or enter the number.",
     "cameraFailed": "The camera could not be started. Check the permission, or enter the number or use a photo.",
     "notFoundInPhoto": "No barcode could be read from this photo. Try again closer and in good light, or enter the number.",
