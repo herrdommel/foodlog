@@ -765,7 +765,8 @@
       "savePrompt": "Bewahre sie sicher auf. Sie werden nur einmal angezeigt und jeder gilt nur einmal. Neue Codes ersetzen die alten.",
       "copy": "Codes kopieren",
       "copied": "Kopiert.",
-      "saved": "Ich habe sie gespeichert"
+      "confirm": "Ich habe die Codes an einem sicheren Ort gespeichert.",
+      "continue": "Weiter"
     },
     "requiredTitle": "Zweiter Faktor erforderlich",
     "requiredText": "Administratoren brauchen einen zweiten Faktor. Richte unten eine Authenticator-App oder einen Passkey ein, um den Adminbereich zu nutzen."

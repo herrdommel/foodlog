@@ -46,9 +46,19 @@ test('sets up an authenticator app and needs its code at sign-in', async ({ page
   await card.getByLabel('Code from the app').fill(await totpNow(page, secret));
   await card.getByLabel('Password to confirm changes').fill(PASSWORD);
   await card.getByRole('button', { name: 'Confirm and activate' }).click();
-  await expect(card.getByRole('heading', { name: 'Your recovery codes' })).toBeVisible();
-  const recovery = (await card.getByRole('listitem').first().innerText()).trim();
-  await card.getByRole('button', { name: 'I saved them' }).click();
+  const codes = page.getByRole('dialog', { name: 'Your recovery codes' });
+  await expect(codes).toBeVisible();
+  const dialogResults = await new AxeBuilder({ page }).analyze();
+  expect(
+    dialogResults.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+  ).toEqual([]);
+  const recovery = (await codes.getByRole('listitem').first().innerText()).trim();
+  await expect(codes.getByRole('button', { name: 'Continue' })).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await expect(codes).toBeVisible();
+  await codes.getByRole('checkbox', { name: /saved the codes/ }).check();
+  await codes.getByRole('button', { name: 'Continue' }).click();
+  await expect(codes).toBeHidden();
   await expect(card.getByText('The authenticator app is active.')).toBeVisible();
 
   await signOut(page);
@@ -90,8 +100,10 @@ test('registers a passkey and signs in with it, with and without the password', 
   await card.getByLabel('Passkey name').fill('Test laptop');
   await card.getByLabel('Password to confirm changes').fill(PASSWORD);
   await card.getByRole('button', { name: 'Create passkey' }).click();
-  await expect(card.getByRole('heading', { name: 'Your recovery codes' })).toBeVisible();
-  await card.getByRole('button', { name: 'I saved them' }).click();
+  const codes = page.getByRole('dialog', { name: 'Your recovery codes' });
+  await expect(codes).toBeVisible();
+  await codes.getByRole('checkbox', { name: /saved the codes/ }).check();
+  await codes.getByRole('button', { name: 'Continue' }).click();
   await expect(card.getByText('Test laptop')).toBeVisible();
 
   await signOut(page);

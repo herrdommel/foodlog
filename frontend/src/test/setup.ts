@@ -10,6 +10,14 @@ globalThis.fetch = (input, init) =>
     ? nodeFetch(new URL(input, window.location.origin), init)
     : nodeFetch(input, init);
 
+HTMLDialogElement.prototype.showModal ??= function showModal() {
+  this.setAttribute('open', '');
+};
+HTMLDialogElement.prototype.close ??= function close() {
+  this.removeAttribute('open');
+  this.dispatchEvent(new Event('close'));
+};
+
 beforeAll(async () => {
   server.listen({ onUnhandledFrame: 'error' });
   await initI18n('en');

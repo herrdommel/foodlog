@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -205,7 +205,16 @@ describe('two-factor settings', () => {
     expect(await screen.findByText('aaaa-bbbb-cccc')).toBeInTheDocument();
     expect(confirmBody).toEqual({ code: '654321', password: 'secret password' });
     expect(await screen.findByText('The authenticator app is active.')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'I saved them' }));
+    const dialog = screen.getByRole('dialog', { name: 'Your recovery codes' });
+    const next = within(dialog).getByRole('button', { name: 'Continue' });
+    expect(next).toBeDisabled();
+    const cancel = new Event('cancel', { cancelable: true });
+    dialog.dispatchEvent(cancel);
+    expect(cancel.defaultPrevented).toBe(true);
+    expect(screen.getByText('aaaa-bbbb-cccc')).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('checkbox', { name: /saved the codes/ }));
+    expect(next).toBeEnabled();
+    await user.click(next);
     expect(screen.queryByText('aaaa-bbbb-cccc')).not.toBeInTheDocument();
   });
 

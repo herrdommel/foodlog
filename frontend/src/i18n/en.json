@@ -765,7 +765,8 @@
       "savePrompt": "Save them somewhere safe. They are shown only once and each works once. New codes replace the old ones.",
       "copy": "Copy codes",
       "copied": "Copied.",
-      "saved": "I saved them"
+      "confirm": "I have saved the codes in a safe place.",
+      "continue": "Continue"
     },
     "requiredTitle": "Second factor required",
     "requiredText": "Administrators need a second factor. Set up an authenticator app or a passkey below to use the admin area."

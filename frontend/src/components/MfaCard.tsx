@@ -11,6 +11,7 @@ import {
   useTotpSetup,
 } from '../api/hooks.ts';
 import { passkeysSupported } from '../lib/passkeys.ts';
+import { Modal } from './Modal.tsx';
 import { QrCode } from './QrCode.tsx';
 import { ActionRow, Button, Card, ErrorMessage, Field, Notice } from './ui.tsx';
 
@@ -97,6 +98,7 @@ function ConfirmForm({
 function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void }) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(codes.join('\n'));
@@ -106,24 +108,40 @@ function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void 
     }
   };
   return (
-    <div className="space-y-3 rounded-xl border border-fg/10 p-4">
-      <h3 className="font-semibold">{t('mfa.codes.title')}</h3>
-      <p className="text-sm text-fg/75">{t('mfa.codes.savePrompt')}</p>
-      <ul className="grid grid-cols-2 gap-2 font-mono text-sm">
-        {codes.map((code) => (
-          <li key={code}>{code}</li>
-        ))}
-      </ul>
-      {copied && <Notice>{t('mfa.codes.copied')}</Notice>}
-      <ActionRow columns={2}>
-        <Button type="button" variant="secondary" onClick={copy}>
-          {t('mfa.codes.copy')}
-        </Button>
-        <Button type="button" onClick={onDone}>
-          {t('mfa.codes.saved')}
-        </Button>
-      </ActionRow>
-    </div>
+    <Modal
+      label={t('mfa.codes.title')}
+      onClose={onDone}
+      dismissible={false}
+      className="w-[min(92vw,28rem)] p-6"
+    >
+      {() => (
+        <div className="space-y-4">
+          <h2 className="text-lg font-semibold">{t('mfa.codes.title')}</h2>
+          <p className="text-sm text-fg/75">{t('mfa.codes.savePrompt')}</p>
+          <ul className="grid grid-cols-2 gap-2 rounded-lg border border-fg/10 bg-surface p-3 font-mono text-sm">
+            {codes.map((code) => (
+              <li key={code}>{code}</li>
+            ))}
+          </ul>
+          {copied && <Notice>{t('mfa.codes.copied')}</Notice>}
+          <Button type="button" variant="secondary" onClick={copy} className="w-full">
+            {t('mfa.codes.copy')}
+          </Button>
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={confirmed}
+              onChange={(event) => setConfirmed(event.target.checked)}
+              className="mt-1"
+            />
+            {t('mfa.codes.confirm')}
+          </label>
+          <Button type="button" disabled={!confirmed} onClick={onDone} className="w-full">
+            {t('mfa.codes.continue')}
+          </Button>
+        </div>
+      )}
+    </Modal>
   );
 }
 
