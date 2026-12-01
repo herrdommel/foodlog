@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import type { IngredientDto } from '@foodlog/shared';
-import { featureFlags, ingredientNames } from '../src/db/schema.ts';
+import { featureFlags, ingredientNames, templates } from '../src/db/schema.ts';
 import {
   createTestApp,
   get,
@@ -505,6 +505,84 @@ describe('templates', () => {
 
     expect((await send('DELETE', `/api/templates/${created.json().id}`)).statusCode).toBe(204);
     expect((await get(t.app, '/api/templates', cookie)).json()).toEqual([]);
+  });
+
+  it('lists the newest template first', async () => {
+    const names = ['Alpha', 'Bravo', 'Charlie'];
+    for (const name of names) {
+      await post(t.app, '/api/templates', { name, type: 'meal', ingredientIds: [] }, cookie);
+    }
+    await t.db
+      .update(templates)
+      .set({ createdAt: new Date('2026-01-01T10:00:00Z') })
+      .where(eq(templates.name, 'Charlie'));
+    await t.db
+      .update(templates)
+      .set({ createdAt: new Date('2026-01-02T10:00:00Z') })
+      .where(eq(templates.name, 'Alpha'));
+    const list = (await get(t.app, '/api/templates', cookie)).json();
+    expect(list.map((template: { name: string }) => template.name)).toEqual([
+      'Bravo',
+      'Alpha',
+      'Charlie',
+    ]);
+  });
+
+  it('replaces the template with the same name only when asked to', async () => {
+    const milk = await ingredientId('Milch');
+    const first = await post(
+      t.app,
+      '/api/templates',
+      { name: 'Frühstück', type: 'meal', title: 'Müsli', ingredientIds: [milk] },
+      cookie,
+    );
+    const replacement = { name: 'frühstück', type: 'drink', title: null, ingredientIds: [] };
+
+    const refused = await post(t.app, '/api/templates', replacement, cookie);
+    expect(refused.statusCode).toBe(409);
+    expect((await get(t.app, '/api/templates', cookie)).json()[0]).toMatchObject({
+      title: 'Müsli',
+    });
+
+    const replaced = await post(
+      t.app,
+      '/api/templates',
+      { ...replacement, overwrite: true },
+      cookie,
+    );
+    expect(replaced.statusCode).toBe(200);
+    expect(replaced.json()).toMatchObject({ id: first.json().id, type: 'drink', title: null });
+    const list = (await get(t.app, '/api/templates', cookie)).json();
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ id: first.json().id, type: 'drink', ingredients: [] });
+  });
+
+  it('creates a new template when overwrite finds nothing to replace', async () => {
+    const created = await post(
+      t.app,
+      '/api/templates',
+      { name: 'Fresh', type: 'meal', ingredientIds: [], overwrite: true },
+      cookie,
+    );
+    expect(created.statusCode).toBe(201);
+  });
+
+  it('never replaces the template of another user', async () => {
+    await post(
+      t.app,
+      '/api/templates',
+      { name: 'Shared', type: 'meal', ingredientIds: [] },
+      cookie,
+    );
+    const other = await registerAndLogin(t, 'bob@example.com', 'Bob');
+    const response = await post(
+      t.app,
+      '/api/templates',
+      { name: 'Shared', type: 'drink', ingredientIds: [], overwrite: true },
+      other,
+    );
+    expect(response.statusCode).toBe(201);
+    expect((await get(t.app, '/api/templates', cookie)).json()[0]).toMatchObject({ type: 'meal' });
   });
 
   it('keeps templates private and rejects symptom templates', async () => {

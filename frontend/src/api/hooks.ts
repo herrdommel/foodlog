@@ -270,7 +270,9 @@ export function useEntries(date: string) {
   });
 }
 
-function useEntryMutation<TVariables>(mutationFn: (variables: TVariables) => Promise<unknown>) {
+function useEntryMutation<TVariables, TResult>(
+  mutationFn: (variables: TVariables) => Promise<TResult>,
+) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn,
@@ -388,6 +390,7 @@ export function useCreateTemplate() {
       type: TemplateDto['type'];
       title: string | null;
       ingredientIds: string[];
+      overwrite?: boolean;
     }) => api<TemplateDto>('/api/templates', { body }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['templates'] }),
   });

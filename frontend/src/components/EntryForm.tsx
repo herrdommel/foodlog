@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { IconX } from '@tabler/icons-react';
 import {
   MAX_SLEEP_MINUTES,
   SYMPTOM_TYPES,
@@ -16,14 +15,16 @@ import {
   useCreateEntry,
   useMe,
   useCreateTemplate,
-  useDeleteTemplate,
   useTemplates,
   useUpdateEntry,
 } from '../api/hooks.ts';
+import { ApiError } from '../api/client.ts';
 import { BarcodeLookup } from './BarcodeLookup.tsx';
 import { IngredientPicker } from './IngredientPicker.tsx';
 import { PhotoRecognition } from './PhotoRecognition.tsx';
 import { Select } from './Select.tsx';
+import { TemplateChips } from './TemplateChips.tsx';
+import { TemplateNameClash } from './TemplateNameClash.tsx';
 import { ActionRow, Button, Card, ErrorMessage, Field } from './ui.tsx';
 
 const TEMPLATE_TYPES: EntryType[] = ['meal', 'drink', 'medication'];
@@ -45,7 +46,6 @@ export function EntryForm({
   const create = useCreateEntry();
   const update = useUpdateEntry();
   const createTemplate = useCreateTemplate();
-  const deleteTemplate = useDeleteTemplate();
   const templates = useTemplates();
   const me = useMe();
   const formRef = useRef<HTMLFormElement>(null);
@@ -71,8 +71,10 @@ export function EntryForm({
   const [adding, setAdding] = useState(false);
   const [saveTemplate, setSaveTemplate] = useState(false);
   const [templateName, setTemplateName] = useState('');
+  const [templateQuery, setTemplateQuery] = useState('');
+  const [createdId, setCreatedId] = useState<string | null>(null);
 
-  const mutation = initial ? update : create;
+  const mutation = initial || createdId ? update : create;
   const canTemplate = TEMPLATE_TYPES.includes(type);
   const isFood = type === 'meal' || type === 'drink';
   const canScan = isFood && Boolean(me.data?.features.barcode_scan);
@@ -107,21 +109,32 @@ export function EntryForm({
     }
   };
 
+  const wantsTemplate = saveTemplate && canTemplate && templateName.trim() !== '';
+  const templateBody = () => ({
+    name: templateName.trim(),
+    type: type as TemplateDto['type'],
+    title: title.trim() || null,
+    ingredientIds: ingredients.map((ingredient) => ingredient.id),
+  });
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (adding) return;
     const body = buildInput();
     try {
-      if (initial) await update.mutateAsync({ id: initial.id, body });
-      else await create.mutateAsync(body);
-      if (saveTemplate && canTemplate && templateName.trim()) {
-        await createTemplate.mutateAsync({
-          name: templateName.trim(),
-          type: type as TemplateDto['type'],
-          title: title.trim() || null,
-          ingredientIds: ingredients.map((ingredient) => ingredient.id),
-        });
-      }
+      const entryId = initial?.id ?? createdId;
+      if (entryId) await update.mutateAsync({ id: entryId, body });
+      else setCreatedId((await create.mutateAsync(body)).id);
+      if (wantsTemplate) await createTemplate.mutateAsync(templateBody());
+      onDone();
+    } catch {
+      return;
+    }
+  };
+
+  const overwriteTemplate = async () => {
+    try {
+      await createTemplate.mutateAsync({ ...templateBody(), overwrite: true });
       onDone();
     } catch {
       return;
@@ -130,11 +143,14 @@ export function EntryForm({
 
   const applyTemplate = (template: TemplateDto) => {
     setTitle(template.title ?? '');
+    setTemplateQuery('');
     setIngredients(template.ingredients);
   };
 
   const matchingTemplates = (templates.data ?? []).filter((template) => template.type === type);
-  const error = mutation.error ?? createTemplate.error;
+  const nameClash =
+    createTemplate.error instanceof ApiError && createTemplate.error.code === 'template_exists';
+  const error = mutation.error ?? (nameClash ? null : createTemplate.error);
 
   return (
     <Card>
@@ -145,6 +161,14 @@ export function EntryForm({
         aria-label={t('tracking.addEntry')}
       >
         <ErrorMessage error={error} />
+        {nameClash && (
+          <TemplateNameClash
+            name={createTemplate.variables?.name ?? templateName.trim()}
+            pending={createTemplate.isPending}
+            onOverwrite={() => void overwriteTemplate()}
+            onDismiss={() => createTemplate.reset()}
+          />
+        )}
         <Field
           label={type === 'sleep' ? t('tracking.wakeTime') : t('tracking.time')}
           type="datetime-local"
@@ -154,34 +178,11 @@ export function EntryForm({
         />
 
         {canTemplate && matchingTemplates.length > 0 && (
-          <div className="space-y-1">
-            <p className="text-sm font-medium">{t('tracking.templates')}</p>
-            <ul className="flex flex-wrap gap-2">
-              {matchingTemplates.map((template) => (
-                <li
-                  key={template.id}
-                  className="flex items-center rounded-full border border-fg/20 text-sm"
-                >
-                  <button
-                    type="button"
-                    aria-label={t('tracking.useTemplate', { name: template.name })}
-                    onClick={() => applyTemplate(template)}
-                    className="rounded-l-full py-1 pl-3 pr-2 hover:bg-fg/5"
-                  >
-                    {template.name}
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={t('tracking.deleteTemplate', { name: template.name })}
-                    onClick={() => deleteTemplate.mutate(template.id)}
-                    className="rounded-r-full py-1 pl-1 pr-2 hover:bg-fg/5"
-                  >
-                    <IconX size={14} aria-hidden="true" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <TemplateChips
+            templates={matchingTemplates}
+            query={templateQuery}
+            onUse={applyTemplate}
+          />
         )}
 
         {(isFood || type === 'medication') && (
@@ -192,7 +193,10 @@ export function EntryForm({
             required={type === 'medication'}
             maxLength={120}
             value={title}
-            onChange={(event) => setTitle(event.target.value)}
+            onChange={(event) => {
+              setTitle(event.target.value);
+              setTemplateQuery(event.target.value);
+            }}
           />
         )}
 
@@ -343,7 +347,7 @@ export function EntryForm({
           />
         </label>
 
-        {canTemplate && !initial && (
+        {canTemplate && (
           <div className="space-y-2">
             <label className="flex items-center gap-2 text-sm">
               <input

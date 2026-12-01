@@ -389,4 +389,304 @@ describe('dashboard', () => {
       ingredientIds: [oats.id, milk.id],
     });
   });
+
+  it('lists the newest entry first', async () => {
+    mockCommon({ entries: [meal, symptom, stool] });
+    renderApp('/');
+    await screen.findByText('Breakfast bowl');
+    const times = screen
+      .getAllByRole('listitem')
+      .map((item) => item.querySelector('time')?.dateTime);
+    expect(times).toEqual([stool.occurredAt, symptom.occurredAt, meal.occurredAt]);
+  });
+
+  it('hides the delete buttons until templates are managed', async () => {
+    const template: TemplateDto = {
+      id: 't1',
+      name: 'Usual breakfast',
+      type: 'meal',
+      title: null,
+      ingredients: [oats],
+    };
+    mockCommon({ templates: [template] });
+    renderApp('/');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Meal' }));
+    await screen.findByRole('button', { name: 'Use template Usual breakfast' });
+    expect(screen.queryByRole('button', { name: /^Delete template/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Manage' }));
+    expect(screen.getByRole('button', { name: 'Delete template Usual breakfast' })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Done' }));
+    expect(screen.queryByRole('button', { name: /^Delete template/ })).not.toBeInTheDocument();
+  });
+
+  it('asks before a template is deleted', async () => {
+    const template: TemplateDto = {
+      id: 't1',
+      name: 'Usual breakfast',
+      type: 'meal',
+      title: null,
+      ingredients: [oats],
+    };
+    mockCommon({ templates: [template] });
+    let deleted = false;
+    server.use(
+      http.delete('/api/templates/t1', () => {
+        deleted = true;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    renderApp('/');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Meal' }));
+    await user.click(await screen.findByRole('button', { name: 'Manage' }));
+    await user.click(
+      await screen.findByRole('button', { name: 'Delete template Usual breakfast' }),
+    );
+    expect(screen.getByText('Usual breakfast', { selector: 'strong' })).toBeInTheDocument();
+    expect(deleted).toBe(false);
+
+    const asking = () => screen.getByText('Usual breakfast', { selector: 'strong' }).closest('li')!;
+    await user.click(within(asking()).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByText(/Really delete template/)).not.toBeInTheDocument();
+    expect(deleted).toBe(false);
+
+    await user.click(screen.getByRole('button', { name: 'Delete template Usual breakfast' }));
+    await user.click(within(asking()).getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(deleted).toBe(true));
+  });
+
+  describe('many templates', () => {
+    const names = [
+      'Frühstück',
+      'Soup day',
+      'Oat bowl',
+      'Pasta',
+      'Salad',
+      'Toast',
+      'Smoothie',
+      'Curry',
+    ];
+    const many: TemplateDto[] = names.map((name, index) => ({
+      id: `t${index}`,
+      name,
+      type: 'meal',
+      title: name === 'Oat bowl' ? 'Porridge' : null,
+      ingredients: [oats],
+    }));
+    const chips = () => screen.queryAllByRole('button', { name: /^Use template/ });
+
+    it('shows the six newest and expands on request', async () => {
+      mockCommon({ templates: many });
+      renderApp('/');
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole('button', { name: 'Meal' }));
+      await screen.findByRole('button', { name: 'Use template Frühstück' });
+      expect(chips()).toHaveLength(6);
+      await user.click(screen.getByRole('button', { name: 'Show all (8)' }));
+      expect(chips()).toHaveLength(8);
+      await user.click(screen.getByRole('button', { name: 'Show fewer' }));
+      expect(chips()).toHaveLength(6);
+    });
+
+    it('filters by what is typed in the title, ignoring case and accents', async () => {
+      mockCommon({ templates: many });
+      renderApp('/');
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole('button', { name: 'Meal' }));
+      await screen.findByRole('button', { name: 'Use template Frühstück' });
+      await user.type(screen.getByLabelText('Title (optional)'), 'FRUHS');
+      expect(chips().map((chip) => chip.getAttribute('aria-label'))).toEqual([
+        'Use template Frühstück',
+      ]);
+      expect(screen.queryByRole('button', { name: /Show all/ })).not.toBeInTheDocument();
+
+      await user.clear(screen.getByLabelText('Title (optional)'));
+      await user.type(screen.getByLabelText('Title (optional)'), 'porridge');
+      expect(chips().map((chip) => chip.getAttribute('aria-label'))).toEqual([
+        'Use template Oat bowl',
+      ]);
+
+      await user.clear(screen.getByLabelText('Title (optional)'));
+      await user.type(screen.getByLabelText('Title (optional)'), 'zzz');
+      expect(chips()).toHaveLength(0);
+      expect(screen.queryByText('Templates')).not.toBeInTheDocument();
+    });
+
+    it('shows every template again after one was chosen', async () => {
+      mockCommon({ templates: many.slice(0, 3) });
+      renderApp('/');
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole('button', { name: 'Meal' }));
+      await user.type(await screen.findByLabelText('Title (optional)'), 'soup');
+      expect(chips()).toHaveLength(1);
+      await user.click(chips()[0]!);
+      expect(screen.getByLabelText('Title (optional)')).toHaveValue('');
+      expect(chips()).toHaveLength(3);
+    });
+  });
+
+  it('shows a template name with markup characters as plain bold text', async () => {
+    const template: TemplateDto = {
+      id: 't1',
+      name: '<i>Odd</i> & more',
+      type: 'meal',
+      title: null,
+      ingredients: [oats],
+    };
+    mockCommon({ templates: [template] });
+    renderApp('/');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Meal' }));
+    await user.click(await screen.findByRole('button', { name: 'Manage' }));
+    await user.click(await screen.findByRole('button', { name: /^Delete template/ }));
+    const name = screen.getByText('<i>Odd</i> & more', { selector: 'strong' });
+    expect(name.children).toHaveLength(0);
+  });
+
+  it('saves an entry as a template from the list', async () => {
+    mockCommon({ entries: [meal, symptom] });
+    let templateBody: unknown;
+    server.use(
+      http.post('/api/templates', async ({ request }) => {
+        templateBody = await request.json();
+        return HttpResponse.json({ id: 't9', ...(templateBody as object) }, { status: 201 });
+      }),
+    );
+    renderApp('/');
+    const user = userEvent.setup();
+    await screen.findByText('Breakfast bowl');
+    expect(screen.getAllByRole('button', { name: 'Save as template' })).toHaveLength(1);
+    await user.click(screen.getByRole('button', { name: 'Save as template' }));
+    expect(screen.getByLabelText('Template name')).toHaveValue('Breakfast bowl');
+    await user.clear(screen.getByLabelText('Template name'));
+    await user.type(screen.getByLabelText('Template name'), 'Bowl');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(templateBody).toBeDefined());
+    expect(templateBody).toEqual({
+      name: 'Bowl',
+      type: 'meal',
+      title: 'Breakfast bowl',
+      ingredientIds: [oats.id, milk.id],
+    });
+    expect(await screen.findByText('Template saved.')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Template name')).not.toBeInTheDocument();
+  });
+
+  const exists = () =>
+    HttpResponse.json({ error: { code: 'template_exists', message: 'exists' } }, { status: 409 });
+
+  it('asks before replacing a template with the same name, from the list', async () => {
+    mockCommon({ entries: [meal] });
+    const bodies: Record<string, unknown>[] = [];
+    server.use(
+      http.post('/api/templates', async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        bodies.push(body);
+        return body.overwrite ? HttpResponse.json({ id: 't9', ...body }) : exists();
+      }),
+    );
+    renderApp('/');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Save as template' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    const prompt = await screen.findByRole('alert');
+    expect(within(prompt).getByText('Breakfast bowl', { selector: 'strong' })).toBeInTheDocument();
+    expect(prompt).toHaveTextContent('already exists. Overwrite it?');
+
+    await user.click(within(prompt).getByRole('button', { name: 'Choose another name' }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Template name')).toHaveValue('Breakfast bowl');
+
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await user.click(
+      await within(await screen.findByRole('alert')).findByRole('button', { name: 'Overwrite' }),
+    );
+    expect(await screen.findByText('Template saved.')).toBeInTheDocument();
+    expect(bodies.map((body) => body.overwrite)).toEqual([undefined, undefined, true]);
+  });
+
+  it('does not add the entry twice when the template name is taken', async () => {
+    mockCommon();
+    let created = 0;
+    let updated = 0;
+    const templateBodies: Record<string, unknown>[] = [];
+    server.use(
+      http.post('/api/entries', () => {
+        created += 1;
+        return HttpResponse.json(meal, { status: 201 });
+      }),
+      http.put('/api/entries/:id', () => {
+        updated += 1;
+        return HttpResponse.json(meal);
+      }),
+      http.post('/api/templates', async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        templateBodies.push(body);
+        return body.overwrite || body.name === 'Other'
+          ? HttpResponse.json({ id: 't9', ...body })
+          : exists();
+      }),
+    );
+    renderApp('/');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Meal' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Save as template' }));
+    await user.type(screen.getByLabelText('Template name'), 'Taken');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    const prompt = await screen.findByRole('alert');
+    expect(created).toBe(1);
+
+    await user.click(within(prompt).getByRole('button', { name: 'Choose another name' }));
+    await user.clear(screen.getByLabelText('Template name'));
+    await user.type(screen.getByLabelText('Template name'), 'Other');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(templateBodies).toHaveLength(2));
+    expect(created).toBe(1);
+    expect(updated).toBe(1);
+  });
+
+  it('replaces the template from the entry form after confirmation', async () => {
+    mockCommon();
+    const templateBodies: Record<string, unknown>[] = [];
+    server.use(
+      http.post('/api/entries', () => HttpResponse.json(meal, { status: 201 })),
+      http.post('/api/templates', async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        templateBodies.push(body);
+        return body.overwrite ? HttpResponse.json({ id: 't9', ...body }) : exists();
+      }),
+    );
+    renderApp('/');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Meal' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Save as template' }));
+    await user.type(screen.getByLabelText('Template name'), 'Taken');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await user.click(
+      await within(await screen.findByRole('alert')).findByRole('button', { name: 'Overwrite' }),
+    );
+    await waitFor(() => expect(screen.queryByLabelText('Template name')).not.toBeInTheDocument());
+    expect(templateBodies.map((body) => body.overwrite)).toEqual([undefined, true]);
+  });
+
+  it('can save a template while editing an entry', async () => {
+    mockCommon({ entries: [meal] });
+    let templateBody: unknown;
+    server.use(
+      http.put('/api/entries/:id', () => HttpResponse.json(meal)),
+      http.post('/api/templates', async ({ request }) => {
+        templateBody = await request.json();
+        return HttpResponse.json({ id: 't9', ...(templateBody as object) }, { status: 201 });
+      }),
+    );
+    renderApp('/');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Edit' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Save as template' }));
+    await user.type(screen.getByLabelText('Template name'), 'From edit');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(templateBody).toBeDefined());
+    expect(templateBody).toMatchObject({ name: 'From edit', type: 'meal' });
+  });
 });

@@ -145,6 +145,7 @@ export const templateInputSchema = z.object({
   type: templateTypeSchema,
   title: titleSchema.nullish(),
   ingredientIds: ingredientIdsSchema,
+  overwrite: z.boolean().optional(),
 });
 
 export interface IngredientDto {

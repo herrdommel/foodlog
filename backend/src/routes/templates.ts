@@ -1,4 +1,4 @@
-import { asc, eq, and } from 'drizzle-orm';
+import { and, asc, desc, eq } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { templateInputSchema, type TemplateDto } from '@foodlog/shared';
 import type { AppDeps } from '../app.ts';
@@ -38,7 +38,7 @@ export async function templateRoutes(app: FastifyInstance, { db }: AppDeps) {
       .select()
       .from(templates)
       .where(eq(templates.userId, request.user!.id))
-      .orderBy(asc(templates.name));
+      .orderBy(desc(templates.createdAt), asc(templates.name));
     return toDtos(rows);
   });
 
@@ -53,20 +53,26 @@ export async function templateRoutes(app: FastifyInstance, { db }: AppDeps) {
       .select({ id: templates.id })
       .from(templates)
       .where(and(eq(templates.userId, userId), eq(templates.name, body.name)));
-    if (duplicate) throw new AppError(409, 'template_exists', 'A template with this name exists');
-    const id = newId();
+    if (duplicate && !body.overwrite) {
+      throw new AppError(409, 'template_exists', 'A template with this name exists');
+    }
+    const id = duplicate?.id ?? newId();
     await db.transaction(async (tx) => {
-      await tx
-        .insert(templates)
-        .values({ id, userId, name: body.name, type: body.type, title: body.title ?? null });
+      const values = { name: body.name, type: body.type, title: body.title ?? null };
+      if (duplicate) {
+        await tx.update(templates).set(values).where(eq(templates.id, id));
+        await tx.delete(templateIngredients).where(eq(templateIngredients.templateId, id));
+      } else {
+        await tx.insert(templates).values({ id, userId, ...values });
+      }
       if (ingredientIds.length > 0) {
         await tx
           .insert(templateIngredients)
           .values(ingredientIds.map((ingredientId) => ({ templateId: id, ingredientId })));
       }
     });
-    const [created] = await db.select().from(templates).where(eq(templates.id, id));
-    return reply.status(201).send((await toDtos([created!]))[0]);
+    const [saved] = await db.select().from(templates).where(eq(templates.id, id));
+    return reply.status(duplicate ? 200 : 201).send((await toDtos([saved!]))[0]);
   });
 
   app.delete('/api/templates/:id', auth, async (request, reply) => {

@@ -122,7 +122,7 @@ export function DashboardPage() {
         <p className="rounded-2xl bg-raised p-6 text-fg/75">{t('tracking.empty')}</p>
       )}
       <ul className="space-y-3">
-        {entries.data?.map((entry) => (
+        {entries.data?.toReversed().map((entry) => (
           <EntryCard
             key={entry.id}
             entry={entry}

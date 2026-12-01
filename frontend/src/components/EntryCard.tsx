@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { EntryDto } from '@foodlog/shared';
-import { useDeleteEntry } from '../api/hooks.ts';
+import { templateTypeSchema, type EntryDto } from '@foodlog/shared';
+import { ApiError } from '../api/client.ts';
+import { useCreateTemplate, useDeleteEntry } from '../api/hooks.ts';
 import { formatTime, ingredientName } from '../lib/format.ts';
 import { AllergenChips } from './AllergenChips.tsx';
-import { Button, ErrorMessage } from './ui.tsx';
+import { TemplateNameClash } from './TemplateNameClash.tsx';
+import { Button, ErrorMessage, Field } from './ui.tsx';
 
 const typeColors: Record<EntryDto['type'], string> = {
   meal: 'bg-brand text-cream',
@@ -27,7 +29,41 @@ export function EntryCard({
 }) {
   const { t, i18n } = useTranslation();
   const remove = useDeleteEntry();
+  const createTemplate = useCreateTemplate();
   const [confirming, setConfirming] = useState(false);
+  const [naming, setNaming] = useState(false);
+  const [templateName, setTemplateName] = useState('');
+  const [saved, setSaved] = useState(false);
+
+  const templateType = templateTypeSchema.safeParse(entry.type).data;
+  const canTemplate = templateType && (entry.title || entry.ingredients.length > 0);
+
+  const startNaming = () => {
+    setTemplateName((entry.title ?? '').slice(0, 80));
+    setSaved(false);
+    createTemplate.reset();
+    setNaming(true);
+  };
+
+  const saveTemplate = async (overwrite: boolean) => {
+    if (!templateType || !templateName.trim()) return;
+    try {
+      await createTemplate.mutateAsync({
+        name: templateName.trim(),
+        type: templateType,
+        title: entry.title,
+        ingredientIds: entry.ingredients.map((ingredient) => ingredient.id),
+        overwrite: overwrite || undefined,
+      });
+      setNaming(false);
+      setSaved(true);
+    } catch {
+      return;
+    }
+  };
+
+  const nameClash =
+    createTemplate.error instanceof ApiError && createTemplate.error.code === 'template_exists';
 
   const allergens = [...new Set(entry.ingredients.flatMap((ingredient) => ingredient.allergens))];
 
@@ -98,46 +134,100 @@ export function EntryCard({
       {entry.note && <p className="text-sm italic text-fg/75">{entry.note}</p>}
 
       <ErrorMessage error={remove.error} />
-      <div className="flex items-center gap-3 pt-1 text-sm">
-        {confirming ? (
-          <>
-            <span>{t('tracking.confirmDelete')}</span>
-            <Button
-              type="button"
-              onClick={() => remove.mutate(entry.id)}
-              disabled={remove.isPending}
-              className="px-3 py-1"
-            >
-              {t('tracking.delete')}
+      {saved && (
+        <p role="status" className="text-sm text-fg/75">
+          {t('tracking.templateSaved')}
+        </p>
+      )}
+      {naming ? (
+        <form
+          onSubmit={(event: FormEvent) => {
+            event.preventDefault();
+            void saveTemplate(false);
+          }}
+          className="space-y-2 pt-1"
+        >
+          <ErrorMessage error={nameClash ? null : createTemplate.error} />
+          {nameClash && (
+            <TemplateNameClash
+              name={createTemplate.variables?.name ?? templateName.trim()}
+              pending={createTemplate.isPending}
+              onOverwrite={() => void saveTemplate(true)}
+              onDismiss={() => createTemplate.reset()}
+            />
+          )}
+          <Field
+            label={t('tracking.templateName')}
+            required
+            maxLength={80}
+            value={templateName}
+            onChange={(event) => setTemplateName(event.target.value)}
+          />
+          <div className="flex items-center gap-3 text-sm">
+            <Button type="submit" disabled={createTemplate.isPending} className="px-3 py-1">
+              {t('tracking.save')}
             </Button>
             <Button
               type="button"
               variant="secondary"
-              onClick={() => setConfirming(false)}
+              onClick={() => setNaming(false)}
               className="px-3 py-1"
             >
               {t('tracking.cancel')}
             </Button>
-          </>
-        ) : (
-          <>
-            <button
-              type="button"
-              onClick={onEdit}
-              className="font-medium text-accent hover:underline"
-            >
-              {t('tracking.edit')}
-            </button>
-            <button
-              type="button"
-              onClick={() => setConfirming(true)}
-              className="font-medium text-accent hover:underline"
-            >
-              {t('tracking.delete')}
-            </button>
-          </>
-        )}
-      </div>
+          </div>
+        </form>
+      ) : (
+        <div className="flex items-center gap-3 pt-1 text-sm">
+          {confirming ? (
+            <>
+              <span>{t('tracking.confirmDelete')}</span>
+              <Button
+                type="button"
+                onClick={() => remove.mutate(entry.id)}
+                disabled={remove.isPending}
+                className="px-3 py-1"
+              >
+                {t('tracking.delete')}
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setConfirming(false)}
+                className="px-3 py-1"
+              >
+                {t('tracking.cancel')}
+              </Button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={onEdit}
+                className="font-medium text-accent hover:underline"
+              >
+                {t('tracking.edit')}
+              </button>
+              {canTemplate && (
+                <button
+                  type="button"
+                  onClick={startNaming}
+                  className="font-medium text-accent hover:underline"
+                >
+                  {t('tracking.saveAsTemplate')}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setConfirming(true)}
+                className="font-medium text-accent hover:underline"
+              >
+                {t('tracking.delete')}
+              </button>
+            </>
+          )}
+        </div>
+      )}
     </li>
   );
 }
