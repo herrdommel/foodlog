@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.1.0](https://github.com/herrdommel/foodlog/compare/v1.0.0...v1.1.0) (2026-12-01)
+
+
+### Features
+
+* **frontend:** add a flashlight button and tap to focus to the barcode scanner ([ffd5a09](https://github.com/herrdommel/foodlog/commit/ffd5a0986ee36f29c35586f78d86a2200fde9328))
+
+
+### Bug Fixes
+
+* **frontend:** choose the rear camera that has a flashlight and autofocus ([7f74e2f](https://github.com/herrdommel/foodlog/commit/7f74e2fdbfb3b6be255ff658790e88e98db0ab5d))
+* **frontend:** read barcodes with the built-in detector and improve the phone camera ([7b64623](https://github.com/herrdommel/foodlog/commit/7b6462357f2e2ee871c1f70724312283f30f3b65))
+* **frontend:** show the recovery codes in a blocking dialog ([1d46519](https://github.com/herrdommel/foodlog/commit/1d46519b22a8f86c59633bc79b459ada2f39c107))
+
 ## 1.0.0 (2026-11-30)
 
 
