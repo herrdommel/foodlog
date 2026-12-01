@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.2.0](https://github.com/herrdommel/foodlog/compare/v1.1.0...v1.2.0) (2026-12-01)
+
+
+### Features
+
+* manage templates from the entry list, filter and collapse them, ask before overwriting or deleting ([3ffb7e3](https://github.com/herrdommel/foodlog/commit/3ffb7e320dd496410dbd16e8ab8c73b844c617cc))
+
+
+### Bug Fixes
+
+* **docker:** upgrade OpenSSL in the runtime image ([ccdfd9a](https://github.com/herrdommel/foodlog/commit/ccdfd9a76d7c74418efd5278f791085775802ce8))
+
 ## [1.1.0](https://github.com/herrdommel/foodlog/compare/v1.0.0...v1.1.0) (2026-12-01)
 
 
