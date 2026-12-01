@@ -623,6 +623,8 @@
     "attribution": "Produktdaten von",
     "stopCamera": "Kamera stoppen",
     "cameraView": "Kameraansicht",
+    "scanHint": "Halte den Barcode ruhig und gut beleuchtet in das Bild, etwa eine Handbreit entfernt. Er muss scharf zu sehen sein.",
+    "slowHint": "Noch nichts erkannt? Gehe etwas näher heran oder weiter weg, sorge für mehr Licht oder gib die Nummer ein.",
     "cameraFailed": "Die Kamera konnte nicht gestartet werden. Prüfe die Berechtigung oder gib die Nummer ein bzw. nutze ein Foto.",
     "notFoundInPhoto": "Aus diesem Foto konnte kein Barcode gelesen werden. Versuche es näher und bei gutem Licht oder gib die Nummer ein.",
     "noCamera": "Die Live-Kamera braucht eine sichere Verbindung (HTTPS). Du kannst trotzdem aus einem Foto scannen oder die Nummer eingeben."

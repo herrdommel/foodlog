@@ -1,12 +1,13 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderElement } from '../test/render.tsx';
 import { BarcodeScanner } from './BarcodeScanner.tsx';
 
 const reader = vi.hoisted(() => ({
-  decodeFromConstraints: vi.fn(),
+  decodeFromStream: vi.fn(),
   decodeFromImageUrl: vi.fn(),
+  decodeFromCanvas: vi.fn(),
 }));
 
 vi.mock('@zxing/browser', () => ({
@@ -18,22 +19,67 @@ vi.mock('@zxing/browser', () => ({
 }));
 vi.mock('@zxing/library', () => ({
   BarcodeFormat: { EAN_13: 1, EAN_8: 2, UPC_A: 3, UPC_E: 4 },
-  DecodeHintType: { POSSIBLE_FORMATS: 5 },
+  DecodeHintType: { POSSIBLE_FORMATS: 5, TRY_HARDER: 3 },
 }));
 
 const result = (text: string) => ({ getText: () => text });
 
 beforeEach(() => {
-  reader.decodeFromConstraints.mockReset();
+  reader.decodeFromStream.mockReset();
   reader.decodeFromImageUrl.mockReset();
+  reader.decodeFromCanvas.mockReset();
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function withCamera() {
-  vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: vi.fn() } });
+interface FakeDevice {
+  kind: string;
+  label: string;
+  deviceId: string;
+}
+
+function withCamera(
+  options: {
+    current?: string;
+    capabilities?: Record<string, unknown>;
+    devices?: FakeDevice[];
+  } = {},
+) {
+  const track = {
+    stop: vi.fn(),
+    getSettings: () => ({ deviceId: options.current ?? 'main' }),
+    getCapabilities: () => options.capabilities ?? {},
+    applyConstraints: vi.fn().mockResolvedValue(undefined),
+  };
+  const stream = { getTracks: () => [track], getVideoTracks: () => [track] };
+  const getUserMedia = vi.fn().mockResolvedValue(stream);
+  const vibrate = vi.fn();
+  vi.stubGlobal('navigator', {
+    mediaDevices: {
+      getUserMedia,
+      enumerateDevices: vi.fn().mockResolvedValue(options.devices ?? []),
+    },
+    vibrate,
+  });
+  return { track, getUserMedia, vibrate };
+}
+
+function withNativeDetector(detect: (source: unknown) => Promise<{ rawValue: string }[]>) {
+  vi.stubGlobal(
+    'BarcodeDetector',
+    class {
+      static getSupportedFormats = async () => ['ean_13', 'ean_8', 'qr_code'];
+      detect = detect;
+    },
+  );
+}
+
+function withBitmap(width: number, height = 3000) {
+  const close = vi.fn();
+  vi.stubGlobal('createImageBitmap', vi.fn().mockResolvedValue({ width, height, close }));
+  return close;
 }
 
 describe('BarcodeScanner', () => {
@@ -61,32 +107,35 @@ describe('BarcodeScanner', () => {
   });
 
   it('asks for the rear camera and reports a valid code once', async () => {
-    withCamera();
+    const { getUserMedia, vibrate, track } = withCamera();
     const stop = vi.fn();
     let onResult: (value: unknown) => void = () => undefined;
-    reader.decodeFromConstraints.mockImplementation(async (_constraints, _video, callback) => {
+    reader.decodeFromStream.mockImplementation(async (_stream, _video, callback) => {
       onResult = callback;
       return { stop };
     });
     const onDetected = vi.fn();
     renderElement(<BarcodeScanner onDetected={onDetected} />);
     await userEvent.click(screen.getByRole('button', { name: 'Camera' }));
-    await waitFor(() => expect(reader.decodeFromConstraints).toHaveBeenCalled());
-    expect(reader.decodeFromConstraints.mock.calls[0]![0]).toEqual({
-      video: { facingMode: 'environment' },
+    await waitFor(() => expect(reader.decodeFromStream).toHaveBeenCalled());
+    expect(getUserMedia).toHaveBeenCalledWith({
+      video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } },
     });
+    expect(screen.getByText(/Hold the barcode steady/)).toBeInTheDocument();
 
     onResult(result('1234567890123'));
     expect(onDetected).not.toHaveBeenCalled();
     onResult(undefined);
     onResult(result('2999999999779'));
     expect(onDetected).toHaveBeenCalledWith('2999999999779');
+    expect(vibrate).toHaveBeenCalled();
     expect(stop).toHaveBeenCalled();
+    expect(track.stop).toHaveBeenCalled();
   });
 
   it('tells the user when the camera cannot be started', async () => {
-    withCamera();
-    reader.decodeFromConstraints.mockRejectedValue(new Error('denied'));
+    const { getUserMedia } = withCamera();
+    getUserMedia.mockRejectedValue(new Error('denied'));
     renderElement(<BarcodeScanner onDetected={vi.fn()} />);
     await userEvent.click(screen.getByRole('button', { name: 'Camera' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('could not be started');
@@ -100,6 +149,131 @@ describe('BarcodeScanner', () => {
     await userEvent.upload(input, new File(['x'], 'code.png', { type: 'image/png' }));
     await waitFor(() => expect(onDetected).toHaveBeenCalledWith('2999999999779'));
     expect(reader.decodeFromImageUrl.mock.calls[0]![0]).toMatch(/^data:image\/png;base64,/);
+  });
+
+  it('uses the built-in detector for the live camera when the browser has one', async () => {
+    const { getUserMedia, track } = withCamera();
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+    let calls = 0;
+    withNativeDetector(async () => (++calls < 3 ? [] : [{ rawValue: '2999999999779' }]));
+    const onDetected = vi.fn();
+    renderElement(<BarcodeScanner onDetected={onDetected} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Camera' }));
+    await waitFor(() => expect(onDetected).toHaveBeenCalledWith('2999999999779'), {
+      timeout: 3000,
+    });
+    expect(getUserMedia).toHaveBeenCalledWith({
+      video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } },
+    });
+    expect(reader.decodeFromStream).not.toHaveBeenCalled();
+    expect(track.stop).toHaveBeenCalled();
+  });
+
+  it('switches from the ultra wide to the main rear camera', async () => {
+    const { getUserMedia, track } = withCamera({
+      current: 'wide',
+      devices: [
+        { kind: 'videoinput', label: 'camera2 2, facing back', deviceId: 'wide' },
+        { kind: 'videoinput', label: 'camera2 3, facing back', deviceId: 'tele' },
+        { kind: 'videoinput', label: 'camera2 0, facing back', deviceId: 'main' },
+        { kind: 'videoinput', label: 'camera2 1, facing front', deviceId: 'front' },
+      ],
+    });
+    reader.decodeFromStream.mockResolvedValue({ stop: vi.fn() });
+    renderElement(<BarcodeScanner onDetected={vi.fn()} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Camera' }));
+    await waitFor(() => expect(reader.decodeFromStream).toHaveBeenCalled());
+    expect(getUserMedia).toHaveBeenCalledTimes(2);
+    expect(getUserMedia.mock.calls[1]![0]).toMatchObject({
+      video: { deviceId: { exact: 'main' } },
+    });
+    expect(track.stop).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the camera it got when there is only one rear camera', async () => {
+    const { getUserMedia } = withCamera({
+      devices: [{ kind: 'videoinput', label: 'camera2 0, facing back', deviceId: 'main' }],
+    });
+    reader.decodeFromStream.mockResolvedValue({ stop: vi.fn() });
+    renderElement(<BarcodeScanner onDetected={vi.fn()} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Camera' }));
+    await waitFor(() => expect(reader.decodeFromStream).toHaveBeenCalled());
+    expect(getUserMedia).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks for continuous focus and a little zoom when the camera can do it', async () => {
+    const { track } = withCamera({
+      capabilities: { focusMode: ['manual', 'continuous'], zoom: { min: 1, max: 8, step: 0.1 } },
+    });
+    reader.decodeFromStream.mockResolvedValue({ stop: vi.fn() });
+    renderElement(<BarcodeScanner onDetected={vi.fn()} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Camera' }));
+    await waitFor(() => expect(reader.decodeFromStream).toHaveBeenCalled());
+    expect(track.applyConstraints).toHaveBeenCalledWith({
+      advanced: [{ focusMode: 'continuous' }, { zoom: 1.5 }],
+    });
+  });
+
+  it('does not touch focus or zoom when the camera cannot change them', async () => {
+    const { track } = withCamera();
+    reader.decodeFromStream.mockResolvedValue({ stop: vi.fn() });
+    renderElement(<BarcodeScanner onDetected={vi.fn()} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Camera' }));
+    await waitFor(() => expect(reader.decodeFromStream).toHaveBeenCalled());
+    expect(track.applyConstraints).not.toHaveBeenCalled();
+  });
+
+  it('suggests what to try when nothing is detected for a while', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      withCamera();
+      reader.decodeFromStream.mockResolvedValue({ stop: vi.fn() });
+      renderElement(<BarcodeScanner onDetected={vi.fn()} />);
+      await userEvent
+        .setup({ advanceTimers: vi.advanceTimersByTime })
+        .click(screen.getByRole('button', { name: 'Camera' }));
+      await waitFor(() => expect(reader.decodeFromStream).toHaveBeenCalled());
+      expect(screen.queryByText(/Nothing detected yet/)).not.toBeInTheDocument();
+      await act(() => vi.advanceTimersByTimeAsync(15_000));
+      expect(screen.getByText(/Nothing detected yet/)).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('reads a photo with the built-in detector first', async () => {
+    const close = withBitmap(4000);
+    withNativeDetector(async () => [{ rawValue: '2999999999779' }]);
+    const onDetected = vi.fn();
+    renderElement(<BarcodeScanner onDetected={onDetected} />);
+    await userEvent.upload(
+      screen.getByLabelText('Photo or file'),
+      new File(['x'], 'code.png', { type: 'image/png' }),
+    );
+    await waitFor(() => expect(onDetected).toHaveBeenCalledWith('2999999999779'));
+    expect(reader.decodeFromCanvas).not.toHaveBeenCalled();
+    expect(close).toHaveBeenCalled();
+  });
+
+  it('tries a large photo at smaller sizes until one of them can be read', async () => {
+    withBitmap(4000);
+    const widths: number[] = [];
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      drawImage: vi.fn(),
+    } as unknown as CanvasRenderingContext2D);
+    reader.decodeFromCanvas.mockImplementation((canvas: HTMLCanvasElement) => {
+      widths.push(canvas.width);
+      if (widths.length < 3) throw new Error('no code');
+      return result('2999999999779');
+    });
+    const onDetected = vi.fn();
+    renderElement(<BarcodeScanner onDetected={onDetected} />);
+    await userEvent.upload(
+      screen.getByLabelText('Photo or file'),
+      new File(['x'], 'code.png', { type: 'image/png' }),
+    );
+    await waitFor(() => expect(onDetected).toHaveBeenCalledWith('2999999999779'));
+    expect(widths).toEqual([2400, 1600, 1000]);
   });
 
   it('reports a photo without a readable code', async () => {

@@ -2,10 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { BrowserMultiFormatReader } from '@zxing/browser';
 import { isValidBarcode } from '@foodlog/shared';
+import { createNativeDetector, firstBarcode, type NativeDetector } from '../lib/barcodeDetector.ts';
+import { openRearCamera, stopStream } from '../lib/camera.ts';
 import { hasTouchCamera } from '../lib/device.ts';
-import { Button, FilePicker } from './ui.tsx';
+import { Button, FilePicker, Notice } from './ui.tsx';
 
 type Controls = { stop: () => void };
+
+const SLOW_AFTER_MS = 15_000;
 
 // The scanner is large and only needed when someone actually scans, so it loads on demand.
 async function createReader(): Promise<BrowserMultiFormatReader> {
@@ -20,7 +24,8 @@ async function createReader(): Promise<BrowserMultiFormatReader> {
     BarcodeFormat.UPC_A,
     BarcodeFormat.UPC_E,
   ]);
-  return new BrowserMultiFormatReader(hints);
+  hints.set(DecodeHintType.TRY_HARDER, true);
+  return new BrowserMultiFormatReader(hints, { delayBetweenScanAttempts: 150 });
 }
 
 function readAsDataUrl(file: File): Promise<string> {
@@ -30,6 +35,45 @@ function readAsDataUrl(file: File): Promise<string> {
     reader.onerror = () => reject(reader.error);
     reader.readAsDataURL(file);
   });
+}
+
+// Phone photos have far more pixels than a reader needs, and the bars blur into the noise at full
+// size, so the photo is tried at several smaller sizes as well.
+async function decodeWithZxing(bitmap: ImageBitmap): Promise<string | null> {
+  const reader = await createReader();
+  const widths = [2400, 1600, 1000, 640].filter((width) => width <= bitmap.width);
+  for (const width of widths.length > 0 ? widths : [bitmap.width]) {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = Math.max(1, Math.round((bitmap.height * width) / bitmap.width));
+    canvas.getContext('2d')?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    try {
+      const text = reader.decodeFromCanvas(canvas).getText();
+      if (isValidBarcode(text)) return text;
+    } catch {
+      continue;
+    }
+  }
+  return null;
+}
+
+async function decodePhoto(file: File): Promise<string | null> {
+  if (typeof createImageBitmap !== 'function') {
+    const reader = await createReader();
+    const text = (await reader.decodeFromImageUrl(await readAsDataUrl(file))).getText();
+    return isValidBarcode(text) ? text : null;
+  }
+  const bitmap = await createImageBitmap(file);
+  try {
+    const native = await createNativeDetector();
+    if (native) {
+      const code = await firstBarcode(native, bitmap).catch(() => null);
+      if (code && isValidBarcode(code)) return code;
+    }
+    return await decodeWithZxing(bitmap);
+  } finally {
+    bitmap.close();
+  }
 }
 
 export function canUseCamera(): boolean {
@@ -49,6 +93,7 @@ export function BarcodeScanner({
   const video = useRef<HTMLVideoElement>(null);
   const controls = useRef<Controls | null>(null);
   const [scanning, setScanning] = useState(false);
+  const [slow, setSlow] = useState(false);
   const [failure, setFailure] = useState<{ text: string; attempt: number } | null>(null);
   const message = failure?.attempt === attempt ? failure.text : null;
   const setMessage = (text: string | null) => setFailure(text ? { text, attempt } : null);
@@ -67,23 +112,72 @@ export function BarcodeScanner({
     [],
   );
 
+  useEffect(() => {
+    if (!scanning) return;
+    const timer = window.setTimeout(() => setSlow(true), SLOW_AFTER_MS);
+    return () => {
+      window.clearTimeout(timer);
+      setSlow(false);
+    };
+  }, [scanning]);
+
+  const found = (code: string) => {
+    navigator.vibrate?.(60);
+    stop();
+    onDetected(code);
+  };
+
+  const startNative = async (detector: NativeDetector, stream: MediaStream): Promise<Controls> => {
+    const element = video.current;
+    if (!element) throw new Error('no video element');
+    element.srcObject = stream;
+    await element.play();
+    let busy = false;
+    const timer = window.setInterval(() => {
+      if (busy) return;
+      busy = true;
+      firstBarcode(detector, element)
+        .then((code) => {
+          if (code && isValidBarcode(code)) found(code);
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          busy = false;
+        });
+    }, 200);
+    return {
+      stop: () => {
+        window.clearInterval(timer);
+        element.srcObject = null;
+      },
+    };
+  };
+
+  const startZxing = async (stream: MediaStream): Promise<Controls> => {
+    const reader = await createReader();
+    return reader.decodeFromStream(stream, video.current ?? undefined, (result) => {
+      const code = result?.getText();
+      if (code && isValidBarcode(code)) found(code);
+    });
+  };
+
   const startCamera = async () => {
     setMessage(null);
     setScanning(true);
+    let stream: MediaStream | null = null;
     try {
-      const reader = await createReader();
-      controls.current = await reader.decodeFromConstraints(
-        { video: { facingMode: 'environment' } },
-        video.current ?? undefined,
-        (result) => {
-          const code = result?.getText();
-          if (code && isValidBarcode(code)) {
-            stop();
-            onDetected(code);
-          }
+      stream = await openRearCamera();
+      const opened = stream;
+      const native = await createNativeDetector();
+      const scan = native ? await startNative(native, opened) : await startZxing(opened);
+      controls.current = {
+        stop: () => {
+          scan.stop();
+          stopStream(opened);
         },
-      );
+      };
     } catch {
+      if (stream) stopStream(stream);
       setScanning(false);
       setMessage(t('barcode.cameraFailed'));
     }
@@ -93,10 +187,9 @@ export function BarcodeScanner({
     if (!file) return;
     setMessage(null);
     try {
-      const reader = await createReader();
-      const result = await reader.decodeFromImageUrl(await readAsDataUrl(file));
-      if (!isValidBarcode(result.getText())) throw new Error('not a barcode');
-      onDetected(result.getText());
+      const code = await decodePhoto(file);
+      if (!code) throw new Error('not a barcode');
+      onDetected(code);
     } catch {
       setMessage(t('barcode.notFoundInPhoto'));
     }
@@ -126,14 +219,22 @@ export function BarcodeScanner({
         <FilePicker label={t('media.library')} onFile={(file) => void readPhoto(file)} />
       </div>
       {scanning && (
-        <video
-          ref={video}
-          muted
-          playsInline
-          aria-label={t('barcode.cameraView')}
-          className="aspect-video w-full rounded-lg bg-dark object-cover"
-        />
+        <div className="relative">
+          <video
+            ref={video}
+            muted
+            playsInline
+            aria-label={t('barcode.cameraView')}
+            className="aspect-video w-full rounded-lg bg-dark object-cover"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-[10%] inset-y-[28%] rounded-lg border-2 border-cream/80"
+          />
+        </div>
       )}
+      {scanning && <p className="text-xs text-fg/75">{t('barcode.scanHint')}</p>}
+      {scanning && slow && <Notice>{t('barcode.slowHint')}</Notice>}
       {!live && <p className="text-xs text-fg/75">{t('barcode.noCamera')}</p>}
       {message && (
         <p role="alert" className="rounded-lg bg-coral/15 px-3 py-2 text-sm">
