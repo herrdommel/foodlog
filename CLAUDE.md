@@ -197,7 +197,7 @@ Web app for tracking food, stool consistency (Bristol scale), symptoms and medic
 - Migrations must be backward compatible with the previous release (expand first, contract in a later release), because a rollback does not undo them.
 - `deploy/test/run.sh` tests `deploy.sh` and `backup.sh` with stand-ins for docker, curl, mysqldump and age, and runs in CI together with ShellCheck. Run it locally with `bash deploy/test/run.sh`; ShellCheck and actionlint are available through their Docker images. Scripts must stay portable to bash 3.2 (no `mapfile`); `mv -T` is GNU only on purpose (the server is Linux), the test emulates it on macOS.
 - Checklist when adding configuration: `config.ts`, `test/helpers.ts`, `e2e/playwright.config.ts`, `.env.example`, `deploy/env.production.example`, `docs/deployment.md`. Every new CLI entry point must be listed in `backend/build.mjs`, otherwise it is missing from the image.
-- Never verified against a real server: the container to MariaDB path, the SSH deployment, live AI calls.
+- Release 1.0.0 was deployed to the real server (container to MariaDB path, SSH deployment, Plesk symlink and nginx all worked). Still never verified: `backup.sh` on the real server and live AI calls.
 
 ## Barcode and photo notes (phase 2)
 

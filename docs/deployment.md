@@ -107,7 +107,7 @@ What the deploy script does on the server (`deploy/deploy.sh`):
 
 Old releases are removed, the newest three versions are kept.
 
-**Plesk.** Plesk may require the document root of a subdomain to live inside its subscription directory and can enforce `disable_symlinks if_not_owner`. If the `current` symlink is refused, put `WEB_ROOT` inside the vhost directory and make sure the symlink and its target belong to the same owner. I could not check this against Plesk.
+**Plesk.** Plesk may require the document root of a subdomain to live inside its subscription directory and can enforce `disable_symlinks if_not_owner`. If the `current` symlink is refused, put `WEB_ROOT` inside the vhost directory and make sure the symlink and its target belong to the same owner. Plesk keeps the vhost directories closed to other users (for example mode `710`, owner the subscription user, group `psaserv`), so the deploy user cannot even reach `WEB_ROOT` and `mkdir` fails with "Permission denied". Allow it to pass through the directories on the way, without reading them: `sudo setfacl -m u:<deploy-user>:x /var/www/vhosts/<domain> /var/www/vhosts/<domain>/<subdomain>`, and let the deploy user own `WEB_ROOT`. Check with `sudo -u <deploy-user> namei -l <WEB_ROOT>/releases`. A permission repair in Plesk may remove the ACL again, repeat the command in that case. This setup worked with release 1.0.0.
 
 **Migrations are not rolled back.** To keep a rollback possible, migrations must work with the previous version of the code too: add columns and tables first, stop using old columns in one release and drop them in a later one (expand, then contract). To go back after a bad release, deploy the previous version manually. If a migration itself broke data, restore from a backup (section 8).
 
@@ -137,11 +137,93 @@ BACKUP_DIR=/var/backups/foodlog AGE_RECIPIENT=<age public key> KEEP_DAYS=30 \
   /opt/foodlog/backup.sh
 ```
 
-Run it daily from cron or a systemd timer, and copy the files off the server. The backup retention is part of your privacy policy: deleted accounts stay in backups until they expire. Test a restore once:
+Run it daily from cron or a systemd timer, and keep a copy on another machine (see below). The backup retention is part of your privacy policy: deleted accounts stay in backups until they expire, on every copy. Test a restore once:
 
 ```sh
 age -d -i key.txt foodlog-<date>.sql.gz.age | gunzip | mariadb -h <host> -u <user> -p <database>
 ```
+
+### Copy the backups to another machine
+
+A backup on the server alone does not survive the loss of the server. The files are encrypted with age, so the machine that stores the copy does not have to be trusted: it never needs the private key. The example uses a Raspberry Pi (Raspberry Pi OS) that pulls the files with `rsync` over SSH and a systemd timer. Pulling means the server holds no credentials for the other machine.
+
+**On the server.** The backup files are readable only by the user that runs `backup.sh` (`umask 077`). Give the pulling machine its own SSH key and restrict it to read-only access to the backup directory with `rrsync`, which ships with the `rsync` package (check with `command -v rrsync`). Add one line to `~/.ssh/authorized_keys` of that user, with the public key of the pulling machine:
+
+```
+restrict,command="rrsync -ro /var/backups/foodlog" ssh-ed25519 AAAA... foodlog-backup-pull
+```
+
+**On the Raspberry Pi.** Install the tools, create the key (without a passphrase, the timer has to run unattended; the server side restriction is what limits it) and save the host key of the server after checking its fingerprint:
+
+```sh
+sudo apt install rsync
+ssh-keygen -t ed25519 -f ~/.ssh/foodlog-backup-pull -N "" -C foodlog-backup-pull
+ssh-keyscan -t ed25519 <server> >> ~/.ssh/known_hosts
+sudo install -d -o "$USER" -g "$USER" -m 700 /srv/foodlog-backups
+```
+
+Create `/usr/local/bin/foodlog-backup-pull` (mode `755`):
+
+```sh
+#!/usr/bin/env bash
+set -euo pipefail
+
+remote="<deploy-user>@<server>"
+key="$HOME/.ssh/foodlog-backup-pull"
+dest=/srv/foodlog-backups
+keep_days=30
+max_age_hours=48
+
+rsync -a --ignore-existing \
+  -e "ssh -i $key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes" \
+  --include='foodlog-*.sql.gz.age' --exclude='*' \
+  "$remote:/" "$dest/"
+
+find "$dest" -maxdepth 1 -name 'foodlog-*.sql.gz.age' -mtime "+$keep_days" -delete
+
+recent="$(find "$dest" -maxdepth 1 -name 'foodlog-*.sql.gz.age' -mmin "-$((max_age_hours * 60))" | head -n 1)"
+if [[ -z "$recent" ]]; then
+  echo "no backup newer than $max_age_hours hours, the backup on the server may have stopped" >&2
+  exit 1
+fi
+```
+
+The script keeps the same retention as the server (`keep_days`, it uses the modification time that `rsync -a` preserves) and exits with an error when the newest file is older than two days. A failed run shows up as a failed unit (`systemctl --failed`, `journalctl -u foodlog-backup-pull`); hook that into a notification of your choice if you want to be told.
+
+The timer. `Persistent=true` catches up after the Pi was switched off:
+
+```sh
+sudo tee /etc/systemd/system/foodlog-backup-pull.service >/dev/null <<EOF
+[Unit]
+Description=Pull the Foodlog backups
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=$USER
+ExecStart=/usr/local/bin/foodlog-backup-pull
+EOF
+sudo tee /etc/systemd/system/foodlog-backup-pull.timer >/dev/null <<'EOF'
+[Unit]
+Description=Daily pull of the Foodlog backups
+
+[Timer]
+OnCalendar=*-*-* 05:00:00
+RandomizedDelaySec=15min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+sudo systemctl daemon-reload
+sudo systemctl enable --now foodlog-backup-pull.timer
+sudo systemctl start foodlog-backup-pull.service
+```
+
+Check the first run with `journalctl -u foodlog-backup-pull -n 20 --no-pager` and `ls -l /srv/foodlog-backups`, and restore from the copy on the Pi (not from the server) at least once with the command above.
+
+Keep the retention on every copy identical to the one in the privacy policy. If you keep copies longer than the policy says, change the policy.
 
 ## 10. Retention
 
@@ -156,11 +238,8 @@ The backend removes data it no longer needs once a day (first run one minute aft
 
 ## 12. What is not verified
 
-These parts are written and tested with stand-ins, but have not run against a real server:
+The container to MariaDB path, the deploy workflow over SSH and the Plesk setup (document root, symlink, nginx directives) ran successfully with release 1.0.0. These parts are written and tested with stand-ins, but have not run against a real server:
 
-- the network path between the container and MariaDB (section 2),
-- the deploy workflow over SSH (the script logic is tested including the rollback; no workflow has ever run on GitHub),
-- Plesk specifics: document root, symlinks, the nginx directives,
-- `backup.sh` on the real server (the logic is tested with stand-ins),
+- `backup.sh` on the real server and the pull to another machine (the logic of `backup.sh` is tested with stand-ins),
 - live calls to Anthropic and OpenAI,
 - the legal texts, which need a review before go-live.
