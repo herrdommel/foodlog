@@ -25,21 +25,23 @@ function capabilitiesOf(track: MediaStreamTrack | undefined): ExtendedCapabiliti
   return (track?.getCapabilities?.() ?? {}) as ExtendedCapabilities;
 }
 
-const EXTRA_LENS = /ultra|wide|macro|depth|tele/i;
 const REAR = /back|rear|environment/i;
 
-// Phones with several rear cameras: the browser may pick the ultra wide one, which hardly focuses
-// close up. Choose the main one, the camera that is listed first among the rear cameras.
-async function mainRearCamera(stream: MediaStream): Promise<string | null> {
-  const current = stream.getVideoTracks()[0]?.getSettings().deviceId;
-  const rear = (await navigator.mediaDevices.enumerateDevices()).filter(
-    (device) => device.kind === 'videoinput' && REAR.test(device.label),
-  );
-  if (rear.length < 2) return null;
-  const [main] = rear
-    .filter((device) => !EXTRA_LENS.test(device.label))
-    .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
-  return main && main.deviceId !== current ? main.deviceId : null;
+// Phones with several rear cameras: the browser may pick one without flash and autofocus (the ultra
+// wide one, on some Samsung phones even a lens that only reports manual focus).
+const FULL_SCORE = 3;
+
+function score(track: MediaStreamTrack | undefined): number {
+  const capabilities = capabilitiesOf(track);
+  return (capabilities.torch ? 2 : 0) + (capabilities.focusMode?.includes('continuous') ? 1 : 0);
+}
+
+async function rearCameraIds(): Promise<string[]> {
+  const devices = await navigator.mediaDevices.enumerateDevices();
+  return devices
+    .filter((device) => device.kind === 'videoinput' && REAR.test(device.label))
+    .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }))
+    .map((device) => device.deviceId);
 }
 
 async function tune(track: MediaStreamTrack | undefined) {
@@ -57,22 +59,63 @@ export function stopStream(stream: MediaStream) {
   stream.getTracks().forEach((track) => track.stop());
 }
 
+const SAVED_CAMERA = 'foodlog.camera';
+
+function savedCamera(): string | null {
+  try {
+    return window.localStorage.getItem(SAVED_CAMERA);
+  } catch {
+    return null;
+  }
+}
+
+function saveCamera(id: string | undefined) {
+  if (!id) return;
+  try {
+    window.localStorage.setItem(SAVED_CAMERA, id);
+  } catch {
+    // remembering is only a speed-up
+  }
+}
+
+function openCamera(id?: string | null): Promise<MediaStream> {
+  const video = id ? { ...VIDEO, deviceId: { exact: id } } : VIDEO;
+  return navigator.mediaDevices.getUserMedia({ video });
+}
+
+async function finish(stream: MediaStream): Promise<MediaStream> {
+  const track = stream.getVideoTracks()[0];
+  await tune(track);
+  if (score(track) === FULL_SCORE) saveCamera(track?.getSettings().deviceId);
+  return stream;
+}
+
+// Starting a camera takes about a second on phones, so the one that worked last time is opened
+// directly. Otherwise each rear camera is tried in turn: most phones cannot keep two open at
+// once, so a camera that is not good enough is closed before the next one starts.
 export async function openRearCamera(): Promise<MediaStream> {
-  let stream = await navigator.mediaDevices.getUserMedia({ video: VIDEO });
-  const better = await mainRearCamera(stream).catch(() => null);
-  if (better) {
+  const first = await openCamera(savedCamera()).catch(() => openCamera());
+  const firstTrack = first.getVideoTracks()[0];
+  let best = { id: firstTrack?.getSettings().deviceId, score: score(firstTrack) };
+  const others =
+    best.score === FULL_SCORE
+      ? []
+      : (await rearCameraIds().catch(() => [])).filter((id) => id !== best.id);
+  if (others.length === 0) return finish(first);
+  stopStream(first);
+  for (const id of others) {
     try {
-      const next = await navigator.mediaDevices.getUserMedia({
-        video: { ...VIDEO, deviceId: { exact: better } },
-      });
-      stopStream(stream);
-      stream = next;
+      const candidate = await openCamera(id);
+      const candidateTrack = candidate.getVideoTracks()[0];
+      const candidateScore = score(candidateTrack);
+      if (candidateScore === FULL_SCORE) return finish(candidate);
+      stopStream(candidate);
+      if (candidateScore > best.score) best = { id, score: candidateScore };
     } catch {
-      // keep the first camera
+      // a camera that cannot be opened is skipped
     }
   }
-  await tune(stream.getVideoTracks()[0]);
-  return stream;
+  return finish(await openCamera(best.id).catch(() => openCamera()));
 }
 
 export interface CameraFeatures {

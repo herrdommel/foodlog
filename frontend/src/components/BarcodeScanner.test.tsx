@@ -25,6 +25,7 @@ vi.mock('@zxing/library', () => ({
 const result = (text: string) => ({ getText: () => text });
 
 beforeEach(() => {
+  window.localStorage.clear();
   reader.decodeFromStream.mockReset();
   reader.decodeFromImageUrl.mockReset();
   reader.decodeFromCanvas.mockReset();
@@ -80,6 +81,40 @@ function withBitmap(width: number, height = 3000) {
   const close = vi.fn();
   vi.stubGlobal('createImageBitmap', vi.fn().mockResolvedValue({ width, height, close }));
   return close;
+}
+
+function withRearCameras() {
+  const cameras: Record<string, Record<string, unknown>> = {
+    wide: { focusMode: ['manual'] },
+    main: { torch: true, focusMode: ['manual', 'continuous'] },
+    tele: { focusMode: ['manual'] },
+  };
+  const open: { id: string; stop: ReturnType<typeof vi.fn> }[] = [];
+  const getUserMedia = vi.fn(async (constraints: MediaStreamConstraints) => {
+    const requested = constraints.video as { deviceId?: { exact: string } };
+    const id = requested.deviceId?.exact ?? 'wide';
+    const track = {
+      label: id,
+      stop: vi.fn(),
+      getSettings: () => ({ deviceId: id }),
+      getCapabilities: () => cameras[id],
+      applyConstraints: vi.fn().mockResolvedValue(undefined),
+    };
+    open.push({ id, stop: track.stop });
+    return { getTracks: () => [track], getVideoTracks: () => [track] };
+  });
+  vi.stubGlobal('navigator', {
+    mediaDevices: {
+      getUserMedia,
+      enumerateDevices: vi.fn().mockResolvedValue([
+        { kind: 'videoinput', label: 'camera 2, facing back', deviceId: 'wide' },
+        { kind: 'videoinput', label: 'camera 4, facing back', deviceId: 'tele' },
+        { kind: 'videoinput', label: 'camera 0, facing back', deviceId: 'main' },
+        { kind: 'videoinput', label: 'camera 1, facing front', deviceId: 'front' },
+      ]),
+    },
+  });
+  return { open };
 }
 
 describe('BarcodeScanner', () => {
@@ -169,25 +204,29 @@ describe('BarcodeScanner', () => {
     expect(track.stop).toHaveBeenCalled();
   });
 
-  it('switches from the ultra wide to the main rear camera', async () => {
-    const { getUserMedia, track } = withCamera({
-      current: 'wide',
-      devices: [
-        { kind: 'videoinput', label: 'camera2 2, facing back', deviceId: 'wide' },
-        { kind: 'videoinput', label: 'camera2 3, facing back', deviceId: 'tele' },
-        { kind: 'videoinput', label: 'camera2 0, facing back', deviceId: 'main' },
-        { kind: 'videoinput', label: 'camera2 1, facing front', deviceId: 'front' },
-      ],
-    });
+  it('picks the rear camera that has a torch and continuous focus', async () => {
+    const { open } = withRearCameras();
     reader.decodeFromStream.mockResolvedValue({ stop: vi.fn() });
     renderElement(<BarcodeScanner onDetected={vi.fn()} />);
     await userEvent.click(screen.getByRole('button', { name: 'Camera' }));
-    await waitFor(() => expect(reader.decodeFromStream).toHaveBeenCalled());
-    expect(getUserMedia).toHaveBeenCalledTimes(2);
-    expect(getUserMedia.mock.calls[1]![0]).toMatchObject({
-      video: { deviceId: { exact: 'main' } },
-    });
-    expect(track.stop).toHaveBeenCalledTimes(1);
+    expect(await screen.findByRole('button', { name: 'Flashlight' })).toBeInTheDocument();
+    expect(open.map((entry) => entry.id)).toEqual(['wide', 'main']);
+    expect(open[0]!.stop).toHaveBeenCalled();
+    expect(open[1]!.stop).not.toHaveBeenCalled();
+  });
+
+  it('opens the camera that worked last time directly', async () => {
+    const { open } = withRearCameras();
+    reader.decodeFromStream.mockResolvedValue({ stop: vi.fn() });
+    const { unmount } = renderElement(<BarcodeScanner onDetected={vi.fn()} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Camera' }));
+    await screen.findByRole('button', { name: 'Flashlight' });
+    unmount();
+    open.length = 0;
+    renderElement(<BarcodeScanner onDetected={vi.fn()} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Camera' }));
+    await screen.findByRole('button', { name: 'Flashlight' });
+    expect(open.map((entry) => entry.id)).toEqual(['main']);
   });
 
   it('keeps the camera it got when there is only one rear camera', async () => {
