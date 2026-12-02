@@ -65,6 +65,16 @@ export function LegalLinks() {
           {t('legal.thirdParty')}
         </a>
       </nav>
+      <p className="mt-3 text-xs">
+        <a
+          href={`${SOURCE_URL}/releases/tag/v${__APP_VERSION__}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="hover:underline"
+        >
+          {t('legal.version', { version: __APP_VERSION__ })}
+        </a>
+      </p>
     </footer>
   );
 }

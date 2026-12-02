@@ -82,4 +82,16 @@ describe('legal pages', () => {
     expect(footer.querySelector('a[href="/licenses/third-party-notices.txt"]')).not.toBeNull();
     expect(footer.querySelector('a[href^="https://github.com/herrdommel/foodlog"]')).not.toBeNull();
   });
+
+  it('shows the version in the footer and links to its release', async () => {
+    mockGuest();
+    renderApp('/login');
+    const link = await screen.findByRole('link', { name: /^Version \d+\.\d+\.\d+$/ });
+    expect(link).toHaveAttribute(
+      'href',
+      expect.stringMatching(
+        /^https:\/\/github\.com\/herrdommel\/foodlog\/releases\/tag\/v\d+\.\d+\.\d+$/,
+      ),
+    );
+  });
 });

@@ -609,6 +609,7 @@
     "contact": "Contact",
     "source": "Source code",
     "thirdParty": "Third-party licenses",
+    "version": "Version {{version}}",
     "footer": "Legal",
     "notConfigured": "The operator has not provided this text yet.",
     "onlyGerman": "Dieser Text liegt nur auf Deutsch vor.",
