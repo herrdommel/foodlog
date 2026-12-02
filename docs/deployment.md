@@ -73,16 +73,18 @@ Repository settings:
 
 Environment `production` (Settings, Environments). Optionally add required reviewers if deployments should need approval.
 
-| Kind     | Name                 | Value                                                                      |
-| -------- | -------------------- | -------------------------------------------------------------------------- |
-| Secret   | `DEPLOY_SSH_KEY`     | private key of the deploy user (a dedicated key, no passphrase)            |
-| Secret   | `DEPLOY_KNOWN_HOSTS` | output of `ssh-keyscan -p <port> <host>` after you checked the fingerprint |
-| Variable | `DEPLOY_HOST`        | host name of the server                                                    |
-| Variable | `DEPLOY_USER`        | deploy user                                                                |
-| Variable | `DEPLOY_PORT`        | SSH port, default `22`                                                     |
-| Variable | `DEPLOY_PATH`        | default `/opt/foodlog`                                                     |
-| Variable | `WEB_ROOT`           | `/var/www/foodlog` (contains `releases/` and the `current` symlink)        |
-| Variable | `APP_URL`            | `https://<your-domain>`, used for the final health check                   |
+| Kind     | Name                 | Value                                                                           |
+| -------- | -------------------- | ------------------------------------------------------------------------------- |
+| Secret   | `DEPLOY_SSH_KEY`     | private key of the deploy user (a dedicated key, no passphrase)                 |
+| Secret   | `DEPLOY_KNOWN_HOSTS` | output of `ssh-keyscan -p <port> <host>` after you checked the fingerprint      |
+| Secret   | `DEPLOY_HOST`        | host name of the server                                                         |
+| Secret   | `DEPLOY_PATH`        | directory of the Compose project, for example `/opt/foodlog`                    |
+| Secret   | `WEB_ROOT`           | for example `/var/www/foodlog` (contains `releases/` and the `current` symlink) |
+| Variable | `DEPLOY_USER`        | deploy user                                                                     |
+| Variable | `DEPLOY_PORT`        | SSH port, default `22`                                                          |
+| Variable | `APP_URL`            | `https://<your-domain>`, used for the final health check                        |
+
+The workflow log of a public repository is readable by every signed-in GitHub user, and GitHub prints the job environment at every step. That is why host and paths are secrets, which GitHub masks. `DEPLOY_USER` and `DEPLOY_PORT` stay variables on purpose: masked, a short value such as `22` or `deploy` would blank out every occurrence in timestamps and job names.
 
 Repository variable `AUTO_DEPLOY`: set to `false` to stop automatic deployments after a release. Manual deployments stay possible.
 

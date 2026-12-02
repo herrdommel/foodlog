@@ -28,11 +28,11 @@ jobs:
     timeout-minutes: 15
     env:
       VERSION_INPUT: ${{ inputs.version }}
-      DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
       DEPLOY_USER: ${{ vars.DEPLOY_USER }}
       DEPLOY_PORT: ${{ vars.DEPLOY_PORT || '22' }}
-      DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/opt/foodlog' }}
-      WEB_ROOT: ${{ vars.WEB_ROOT }}
+      DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+      WEB_ROOT: ${{ secrets.WEB_ROOT }}
       APP_URL: ${{ vars.APP_URL }}
     steps:
       - name: Check configuration and version
@@ -42,7 +42,7 @@ jobs:
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
         run: |
           missing=()
-          for name in DEPLOY_HOST DEPLOY_USER WEB_ROOT APP_URL DEPLOY_SSH_KEY DEPLOY_KNOWN_HOSTS; do
+          for name in DEPLOY_HOST DEPLOY_USER DEPLOY_PATH WEB_ROOT APP_URL DEPLOY_SSH_KEY DEPLOY_KNOWN_HOSTS; do
             [[ -n "${!name}" ]] || missing+=("$name")
           done
           if ((${#missing[@]} > 0)); then
