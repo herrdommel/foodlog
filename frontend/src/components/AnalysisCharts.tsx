@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { AnalysisDto } from '@foodlog/shared';
 import { ingredientName } from '../lib/format.ts';
-import { Card, ScrollX } from './ui.tsx';
+import { Card } from './ui.tsx';
 
 const axisStyle = { fontSize: 12, fill: 'var(--text)' };
 
@@ -133,44 +133,53 @@ export function Heatmap({ data }: { data: number[][] }) {
       {total === 0 ? (
         <p className="text-fg/75">{t('analysis.charts.noData')}</p>
       ) : (
-        <ScrollX>
-          <table className="border-separate border-spacing-0.5 text-xs">
-            <thead>
-              <tr>
-                <td />
-                {Array.from({ length: 24 }, (_, hour) => (
-                  <th key={hour} scope="col" className="w-5 font-normal text-fg/75">
-                    {hour % 3 === 0 ? hour : ''}
-                  </th>
+        <table className="w-full table-fixed border-separate border-spacing-px text-xs sm:border-spacing-0.5">
+          <colgroup>
+            <col className="w-9 sm:w-10" />
+            {Array.from({ length: 24 }, (_, hour) => (
+              <col key={hour} />
+            ))}
+          </colgroup>
+          <thead>
+            <tr>
+              <td />
+              {Array.from({ length: 8 }, (_, group) => (
+                <th
+                  key={group}
+                  scope="col"
+                  colSpan={3}
+                  className="text-left font-normal text-fg/75"
+                >
+                  {group * 3}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {data.map((row, day) => (
+              <tr key={day}>
+                <th scope="row" className="pr-2 text-left font-normal text-fg/75">
+                  {weekdays[day]}
+                </th>
+                {row.map((count, hour) => (
+                  <td
+                    key={hour}
+                    title={`${weekdays[day]} ${hour}:00 – ${count}`}
+                    className="h-4 rounded-sm bg-fg/5 sm:h-5"
+                    style={
+                      count
+                        ? {
+                            backgroundColor: 'var(--highlight)',
+                            opacity: 0.25 + 0.75 * (count / max),
+                          }
+                        : undefined
+                    }
+                  />
                 ))}
               </tr>
-            </thead>
-            <tbody>
-              {data.map((row, day) => (
-                <tr key={day}>
-                  <th scope="row" className="pr-2 text-left font-normal text-fg/75">
-                    {weekdays[day]}
-                  </th>
-                  {row.map((count, hour) => (
-                    <td
-                      key={hour}
-                      title={`${weekdays[day]} ${hour}:00 – ${count}`}
-                      className="h-5 w-5 rounded-sm bg-fg/5"
-                      style={
-                        count
-                          ? {
-                              backgroundColor: 'var(--highlight)',
-                              opacity: 0.25 + 0.75 * (count / max),
-                            }
-                          : undefined
-                      }
-                    />
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </ScrollX>
+            ))}
+          </tbody>
+        </table>
       )}
     </Card>
   );
