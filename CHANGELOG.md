@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.3.0](https://github.com/herrdommel/foodlog/compare/v1.2.0...v1.3.0) (2026-12-02)
+
+
+### Features
+
+* show phone screenshots and the AI preview on the landing page ([49f8401](https://github.com/herrdommel/foodlog/commit/49f84019ca4a2106160893ca7a26908e06dc351f))
+* show the app version in the footer ([3159f15](https://github.com/herrdommel/foodlog/commit/3159f15df10728363db008ed588df62a99823116))
+
+
+### Bug Fixes
+
+* align the weekday heatmap on narrow screens ([6b71716](https://github.com/herrdommel/foodlog/commit/6b717161055475634e02ba53abac7b324db6bad9))
+
 ## [1.2.0](https://github.com/herrdommel/foodlog/compare/v1.1.0...v1.2.0) (2026-12-01)
 
 
