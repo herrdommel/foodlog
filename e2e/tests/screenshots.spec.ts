@@ -7,6 +7,7 @@ import {
   promoteToAdmin,
   registerVerified,
   seedDemoData,
+  setFeature,
 } from './helpers.ts';
 
 const OUT = 'screenshots';
@@ -133,32 +134,84 @@ for (const variant of variants) {
   });
 }
 
-test.describe('landing page images', () => {
-  test.use({ viewport: { width: 900, height: 1100 }, colorScheme: 'light' });
+const PREVIEW_BUTTON = { en: 'Show data to be sent', de: 'Gesendete Daten anzeigen' };
+const PREVIEW_TITLE = { en: 'This data will be sent', de: 'Diese Daten werden gesendet' };
+const PREVIEW_DATA = { en: 'Data', de: 'Daten' };
 
-  for (const lang of ['en', 'de'] as const) {
-    test(`images ${lang}`, async ({ page }) => {
-      await page.addInitScript((value) => localStorage.setItem('foodlog.lang', value), lang);
-      const { email } = await registerVerified(page, { locale: lang });
-      await loginViaApi(page, email);
-      await seedDemoData(page, email);
-      const out = '../frontend/public/landing';
-      mkdirSync(out, { recursive: true });
-      const capture = async (name: string) => {
-        await page.waitForLoadState('networkidle');
-        await page.screenshot({ path: `${out}/${name}-${lang}.jpg`, type: 'jpeg', quality: 82 });
-      };
-      await page.goto(`/?date=${yesterday()}`);
-      await page.getByRole('listitem').first().waitFor();
-      await capture('dashboard');
-      await page.goto('/analysis');
-      await page.getByRole('img').first().waitFor();
-      await page.getByRole('table').first().waitFor();
-      await capture('analysis');
-      await page.goto('/report');
-      await page.getByRole('table').first().waitFor();
-      await page.getByRole('img').first().waitFor();
-      await capture('report');
+test.describe('landing page images', () => {
+  const sizes = [
+    { prefix: '', viewport: { width: 900, height: 1100 }, scale: 1 },
+    { prefix: 'mobile-', viewport: { width: 390, height: 720 }, scale: 2 },
+  ];
+
+  for (const size of sizes) {
+    test.describe(size.prefix ? 'mobile' : 'desktop', () => {
+      test.use({
+        viewport: size.viewport,
+        deviceScaleFactor: size.scale,
+        colorScheme: 'light',
+      });
+
+      for (const lang of ['en', 'de'] as const) {
+        test(`images ${lang}`, async ({ page }) => {
+          const mobile = size.prefix !== '';
+          await page.addInitScript((value) => localStorage.setItem('foodlog.lang', value), lang);
+          const { email } = await registerVerified(page, { locale: lang });
+          await loginViaApi(page, email);
+          await seedDemoData(page, email);
+          await setFeature(page, email, 'ai_analysis', true);
+          const out = '../frontend/public/landing';
+          mkdirSync(out, { recursive: true });
+          const capture = async (name: string) => {
+            await page.waitForLoadState('networkidle');
+            await page.screenshot({
+              path: `${out}/${size.prefix}${name}-${lang}.jpg`,
+              type: 'jpeg',
+              quality: 82,
+            });
+          };
+          await page.goto(`/?date=${yesterday()}`);
+          await page.getByRole('listitem').first().waitFor();
+          await capture('dashboard');
+          await page.goto('/analysis');
+          await page.getByRole('img').first().waitFor();
+          const table = page.getByRole('table').first();
+          await table.waitFor();
+          if (mobile) await table.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+          await capture('analysis');
+
+          const headers = { origin: ORIGIN };
+          await page.request.put('/api/ai/keys/anthropic', {
+            headers,
+            data: { apiKey: 'mock-valid-key-1234' },
+          });
+          await page.request.patch('/api/ai/settings', {
+            headers,
+            data: { model: 'claude-opus-5-5' },
+          });
+          const settings = (await (await page.request.get('/api/ai/settings')).json()) as {
+            consent: { currentVersion: number };
+          };
+          await page.request.post('/api/ai/consent', {
+            headers,
+            data: { version: settings.consent.currentVersion },
+          });
+          await page.goto('/ai');
+          await page.getByRole('button', { name: PREVIEW_BUTTON[lang] }).click();
+          const preview = page.getByRole('region', { name: PREVIEW_TITLE[lang] });
+          await preview.getByText(PREVIEW_DATA[lang], { exact: true }).click();
+          await preview.locator('pre').last().waitFor();
+          await preview.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+          await capture('ai');
+
+          if (!mobile) {
+            await page.goto('/report');
+            await page.getByRole('table').first().waitFor();
+            await page.getByRole('img').first().waitFor();
+            await capture('report');
+          }
+        });
+      }
     });
   }
 });

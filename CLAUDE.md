@@ -85,7 +85,7 @@ Web app for tracking food, stool consistency (Bristol scale), symptoms and medic
 - Backend integration tests run against a real MariaDB (`foodlog_test`, created by `docker/mariadb-init/`, a service container in CI).
 - E2E (`e2e/`): `pnpm --filter @foodlog/e2e e2e` runs the suite, `... screenshots` writes PNGs to `e2e/screenshots/` (gitignored). Playwright starts its own backend (`backend/test/e2e-server.ts`, port 3100, in-memory mailer, `/__test/*` helpers) and Vite (port 5174) against `foodlog_test`, so it needs the dev DB (`docker compose -f compose.dev.yml up -d db`) and must not run together with the backend tests. Install Chromium once with `pnpm --filter @foodlog/e2e exec playwright install chromium`.
 - To check UI changes visually run the screenshots project and look at the PNGs with the Read tool (light/dark, desktop/mobile, DE/EN). Fix a11y findings instead of weakening the axe check (serious/critical stay at zero).
-- Landing page images in `frontend/public/landing/` are generated from the demo seed: `pnpm --filter @foodlog/e2e exec playwright test --project=screenshots -g "landing page images"`. Regenerate and commit them when dashboard, analysis or report change visibly.
+- Landing page images in `frontend/public/landing/` (dashboard, analysis, AI preview, report; `mobile-` variants for phones without the report) are generated from the demo seed: `pnpm --filter @foodlog/e2e exec playwright test --project=screenshots -g "landing page images"`. Regenerate and commit them when dashboard, analysis or report change visibly.
 
 ## Backend notes
 

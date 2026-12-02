@@ -722,6 +722,10 @@
         "alt": "The analysis page with a chart of complaints per day and a table of possible triggers",
         "caption": "Possible triggers with their reliability"
       },
+      "ai": {
+        "alt": "The AI analysis page showing exactly which data would be sent to the provider",
+        "caption": "You see exactly what the AI gets"
+      },
       "report": {
         "alt": "The printable report for a doctor",
         "caption": "A report you can take to your appointment"

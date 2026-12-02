@@ -20,7 +20,12 @@ describe('landing page', () => {
     expect(screen.getByRole('heading', { name: 'How it works' })).toBeInTheDocument();
     expect(screen.getByText('Registration is currently by invitation only.')).toBeInTheDocument();
     const shots = within(screen.getByRole('heading', { name: 'A look inside' }).parentElement!);
-    expect(shots.getAllByRole('img')).toHaveLength(3);
+    expect(shots.getAllByRole('img').map((img) => img.getAttribute('src'))).toEqual([
+      '/landing/dashboard-en.jpg',
+      '/landing/analysis-en.jpg',
+      '/landing/ai-en.jpg',
+      '/landing/report-en.jpg',
+    ]);
     expect(screen.getByRole('link', { name: 'Privacy policy' })).toBeInTheDocument();
   });
 
@@ -95,5 +100,22 @@ describe('landing page on a phone', () => {
     expect(within(dialog).getByText('Registration is currently by invitation only.')).toBeVisible();
     await user.click(within(dialog).getByRole('button', { name: 'Close' }));
     expect(screen.queryByLabelText('Email')).not.toBeInTheDocument();
+  });
+
+  it('shows phone screenshots of the dashboard, the analysis and the AI page', async () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: false,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    mockGuest();
+    renderApp('/');
+    const heading = await screen.findByRole('heading', { name: 'A look inside' });
+    const images = within(heading.parentElement!).getAllByRole('img');
+    expect(images.map((img) => img.getAttribute('src'))).toEqual([
+      '/landing/mobile-dashboard-en.jpg',
+      '/landing/mobile-analysis-en.jpg',
+      '/landing/mobile-ai-en.jpg',
+    ]);
   });
 });

@@ -10,7 +10,10 @@ import { LoginForm } from './Login.tsx';
 
 const STEPS = ['log', 'find', 'share'] as const;
 const FEATURES = ['timeline', 'ingredients', 'analysis', 'context', 'report', 'ai'] as const;
-const SHOTS = ['dashboard', 'analysis', 'report'] as const;
+const DESKTOP_SHOTS = ['dashboard', 'analysis', 'ai', 'report'] as const;
+const PHONE_SHOTS = ['dashboard', 'analysis', 'ai'] as const;
+
+type Shot = (typeof DESKTOP_SHOTS)[number];
 
 const SLIDE = 'w-[82vw] shrink-0 snap-center md:w-auto';
 
@@ -57,9 +60,11 @@ export function LandingPage() {
   const { t, i18n } = useTranslation();
   const config = useAuthConfig();
   const lang = i18n.language.startsWith('de') ? 'de' : 'en';
-  const [openShot, setOpenShot] = useState<(typeof SHOTS)[number] | null>(null);
+  const [openShot, setOpenShot] = useState<Shot | null>(null);
   const [loginOpen, setLoginOpen] = useState(false);
   const wide = useMediaQuery('(min-width: 768px)');
+  const shots = wide ? DESKTOP_SHOTS : PHONE_SHOTS;
+  const shotSrc = (shot: Shot) => `/landing/${wide ? '' : 'mobile-'}${shot}-${lang}.jpg`;
 
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-10 px-4 py-6 md:gap-16">
@@ -142,8 +147,8 @@ export function LandingPage() {
           <h2 id="shots-heading" className="font-display text-2xl font-bold">
             {t('landing.shotsTitle')}
           </h2>
-          <Swipe label={t('landing.shotsTitle')} columns="md:grid-cols-3 md:gap-8">
-            {SHOTS.map((shot) => (
+          <Swipe label={t('landing.shotsTitle')} columns="md:grid-cols-2 md:gap-8 lg:grid-cols-4">
+            {shots.map((shot) => (
               <figure key={shot} className={`${SLIDE} space-y-3`}>
                 <button
                   type="button"
@@ -152,12 +157,12 @@ export function LandingPage() {
                   className="block w-full"
                 >
                   <img
-                    src={`/landing/${shot}-${lang}.jpg`}
+                    src={shotSrc(shot)}
                     alt={t(`landing.shots.${shot}.alt`)}
-                    width={900}
-                    height={1100}
+                    width={wide ? 900 : 780}
+                    height={wide ? 1100 : 1440}
                     loading="lazy"
-                    className="aspect-[4/5] w-full rounded-xl border border-fg/10 object-cover object-top shadow-sm"
+                    className={`w-full rounded-xl border border-fg/10 object-cover object-top shadow-sm ${wide ? 'aspect-[4/5]' : 'aspect-[13/24]'}`}
                   />
                 </button>
                 <figcaption className="text-center text-sm text-fg/80 md:text-left">
@@ -194,7 +199,7 @@ export function LandingPage() {
           {(close) => (
             <>
               <img
-                src={`/landing/${openShot}-${lang}.jpg`}
+                src={shotSrc(openShot)}
                 alt={t(`landing.shots.${openShot}.alt`)}
                 className="mx-auto h-auto max-h-[80vh] w-auto max-w-full rounded-lg"
               />

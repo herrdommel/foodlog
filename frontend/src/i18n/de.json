@@ -722,6 +722,10 @@
         "alt": "Die Auswertung mit einem Diagramm der Beschwerden pro Tag und einer Tabelle möglicher Auslöser",
         "caption": "Mögliche Auslöser mit ihrer Verlässlichkeit"
       },
+      "ai": {
+        "alt": "Die Seite der KI-Auswertung mit den Daten, die an den Anbieter gehen würden",
+        "caption": "Du siehst genau, was die KI bekommt"
+      },
       "report": {
         "alt": "Der druckbare Bericht für den Arzt",
         "caption": "Ein Bericht für den Arzttermin"
