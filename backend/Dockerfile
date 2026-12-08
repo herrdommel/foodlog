@@ -16,8 +16,8 @@ FROM node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6
 LABEL org.opencontainers.image.licenses="AGPL-3.0-or-later"
 ENV NODE_ENV=production
 WORKDIR /app
-# The node image still ships OpenSSL 3.5.9-r0 (CVE-2026-124709, fixed in later Alpine packages). Drop this once the base image has caught up.
-RUN apk upgrade --no-cache libssl3 libcrypto3
+# The node image lags behind Alpine: OpenSSL 3.5.9-r0 (CVE-2026-124709) and busybox 1.37.0-r31 (CVE-2026-140044) are fixed in later packages. Drop this once the base image has caught up.
+RUN apk upgrade --no-cache libssl3 libcrypto3 busybox busybox-binsh ssl_client
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 COPY LICENSE ./
 COPY --from=build /out/node_modules ./node_modules
