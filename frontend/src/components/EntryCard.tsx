@@ -22,10 +22,12 @@ export function EntryCard({
   entry,
   timeZone,
   onEdit,
+  onDuplicate,
 }: {
   entry: EntryDto;
   timeZone: string;
   onEdit: () => void;
+  onDuplicate: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const remove = useDeleteEntry();
@@ -208,6 +210,15 @@ export function EntryCard({
               >
                 {t('tracking.edit')}
               </button>
+              {(entry.type === 'meal' || entry.type === 'drink') && (
+                <button
+                  type="button"
+                  onClick={onDuplicate}
+                  className="font-medium text-accent hover:underline"
+                >
+                  {t('tracking.duplicate')}
+                </button>
+              )}
               {canTemplate && (
                 <button
                   type="button"

@@ -64,6 +64,29 @@ test('logs a symptom, a stool entry and medication', async ({ page }) => {
   await expect(page.getByRole('listitem')).toHaveCount(3);
 });
 
+test('duplicates a meal to the previous day', async ({ page }) => {
+  await page.getByRole('button', { name: 'Meal', exact: true }).click();
+  await page.getByLabel('Title (optional)').fill('Lentil soup');
+  await addIngredient(page, 'milk', /^Milk/);
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('listitem').filter({ hasText: 'Lentil soup' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Duplicate' }).click();
+  const time = page.getByLabel('Time', { exact: true });
+  const original = await time.inputValue();
+  const [day, clock] = original.split('T');
+  const yesterday = new Date(`${day}T12:00:00Z`);
+  yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+  await time.fill(`${yesterday.toISOString().slice(0, 10)}T${clock}`);
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+
+  await expect(page.getByRole('listitem').filter({ hasText: 'Lentil soup' })).toHaveCount(1);
+  await page.getByRole('button', { name: 'Previous day' }).click();
+  const copy = page.getByRole('listitem').filter({ hasText: 'Lentil soup' });
+  await expect(copy).toBeVisible();
+  await expect(copy.getByText('Milk')).toBeVisible();
+});
+
 test('edits and deletes an entry', async ({ page }) => {
   await page.getByRole('button', { name: 'Stool', exact: true }).click();
   await page.getByRole('button', { name: 'Save', exact: true }).click();

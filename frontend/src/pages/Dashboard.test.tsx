@@ -336,6 +336,42 @@ describe('dashboard', () => {
     expect(String(request?.body.occurredAt)).toBe('2026-01-10T10:30');
   });
 
+  it('duplicates a meal to another day as a new entry', async () => {
+    mockCommon({ entries: [meal, symptom] });
+    let created: Record<string, unknown> | undefined;
+    let updated = false;
+    server.use(
+      http.post('/api/entries', async ({ request }) => {
+        created = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json({ ...meal, id: 'e9' }, { status: 201 });
+      }),
+      http.put('/api/entries/:id', () => {
+        updated = true;
+        return HttpResponse.json(meal);
+      }),
+    );
+    renderApp('/');
+    const user = userEvent.setup();
+    expect(screen.queryAllByRole('button', { name: 'Duplicate' })).toHaveLength(0);
+    const duplicate = await screen.findByRole('button', { name: 'Duplicate' });
+    expect(screen.getAllByRole('button', { name: 'Duplicate' })).toHaveLength(1);
+    await user.click(duplicate);
+    expect(screen.getByLabelText('Title (optional)')).toHaveValue('Breakfast bowl');
+    const prefilled = (screen.getByLabelText('Time') as HTMLInputElement).value;
+    expect(prefilled.slice(0, 10)).toBe(todayInTimeZone('Europe/Berlin'));
+    fireEvent.change(screen.getByLabelText('Time'), { target: { value: '2026-01-08T08:15' } });
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(created).toBeDefined());
+    expect(updated).toBe(false);
+    expect(created).toMatchObject({
+      type: 'meal',
+      occurredAt: '2026-01-08T08:15',
+      title: 'Breakfast bowl',
+      note: 'tasty',
+      ingredientIds: [oats.id, milk.id],
+    });
+  });
+
   it('deletes an entry after confirmation', async () => {
     mockCommon({ entries: [stool] });
     let deleted = false;

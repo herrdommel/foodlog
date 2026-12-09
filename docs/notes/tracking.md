@@ -12,6 +12,7 @@ Notes for developers and Claude. Read before changing entries, templates, the in
 - Allergen assignments are informational hints, not medical advice. Keep wording accordingly in the UI.
 - Templates exist for meal, drink and medication.
 - Template names are unique per user (collation ignores case and accents). `POST /api/templates` answers 409 `template_exists` unless the body has `overwrite: true`, which replaces the template with that name (200) instead of creating one. The UI asks before overwriting. The entry form remembers the entry it already saved, so a failed template save never creates the entry twice. Chips are listed newest first, collapse to six, and filter by what is typed in the title field (reset after a template was chosen).
+- Duplicating a meal or drink to another day is frontend only: "Duplicate" opens `EntryForm` with `copy` set, prefilled from the entry (note and ingredients) with the current date and time, and saving does a normal `POST /api/entries`. The user can change the time field.
 - Own tags are renamed and deleted under profile > ingredients.
 
 ## Barcode and photo

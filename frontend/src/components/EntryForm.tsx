@@ -32,12 +32,14 @@ const TEMPLATE_TYPES: EntryType[] = ['meal', 'drink', 'medication'];
 
 export function EntryForm({
   initial,
+  copy = false,
   type,
   defaultTime,
   timeZone,
   onDone,
 }: {
   initial?: EntryDto;
+  copy?: boolean;
   type: EntryType;
   defaultTime: string;
   timeZone: string;
@@ -57,7 +59,7 @@ export function EntryForm({
   }, []);
 
   const [time, setTime] = useState(
-    initial ? utcToWallTime(new Date(initial.occurredAt), timeZone) : defaultTime,
+    initial && !copy ? utcToWallTime(new Date(initial.occurredAt), timeZone) : defaultTime,
   );
   const [title, setTitle] = useState(initial?.title ?? '');
   const [ingredients, setIngredients] = useState<IngredientDto[]>(initial?.ingredients ?? []);
@@ -75,7 +77,8 @@ export function EntryForm({
   const [templateQuery, setTemplateQuery] = useState('');
   const [createdId, setCreatedId] = useState<string | null>(null);
 
-  const mutation = initial || createdId ? update : create;
+  const existingId = copy ? undefined : initial?.id;
+  const mutation = existingId || createdId ? update : create;
   const canTemplate = TEMPLATE_TYPES.includes(type);
   const isFood = type === 'meal' || type === 'drink';
   const canScan = isFood && Boolean(me.data?.features.barcode_scan);
@@ -126,7 +129,7 @@ export function EntryForm({
     if (adding) return;
     const body = buildInput();
     try {
-      const entryId = initial?.id ?? createdId;
+      const entryId = existingId ?? createdId;
       if (entryId) await update.mutateAsync({ id: entryId, body });
       else setCreatedId((await create.mutateAsync(body)).id);
       if (wantsTemplate) await createTemplate.mutateAsync(templateBody());

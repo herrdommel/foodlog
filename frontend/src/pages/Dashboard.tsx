@@ -19,7 +19,9 @@ import { Button, ErrorMessage } from '../components/ui.tsx';
 import { formatDay } from '../lib/format.ts';
 
 type FormState =
-  { mode: 'create'; type: EntryType } | { mode: 'edit'; entry: EntryDto; type: EntryType } | null;
+  | { mode: 'create'; type: EntryType }
+  | { mode: 'edit' | 'duplicate'; entry: EntryDto; type: EntryType }
+  | null;
 
 export function DashboardPage() {
   const { t, i18n } = useTranslation();
@@ -98,10 +100,13 @@ export function DashboardPage() {
       </section>
       {form && (
         <EntryForm
-          key={form.mode === 'edit' ? form.entry.id : 'create'}
-          initial={form.mode === 'edit' ? form.entry : undefined}
+          key={form.mode === 'create' ? 'create' : `${form.mode}-${form.entry.id}`}
+          initial={form.mode === 'create' ? undefined : form.entry}
+          copy={form.mode === 'duplicate'}
           type={form.type}
-          defaultTime={defaultTime}
+          defaultTime={
+            form.mode === 'duplicate' ? utcToWallTime(new Date(), timeZone) : defaultTime
+          }
           timeZone={timeZone}
           onDone={() => {
             const editedId = form.mode === 'edit' ? form.entry.id : null;
@@ -128,6 +133,7 @@ export function DashboardPage() {
             entry={entry}
             timeZone={timeZone}
             onEdit={() => setForm({ mode: 'edit', entry, type: entry.type })}
+            onDuplicate={() => setForm({ mode: 'duplicate', entry, type: entry.type })}
           />
         ))}
       </ul>
