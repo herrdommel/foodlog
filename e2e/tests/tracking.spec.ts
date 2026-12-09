@@ -84,7 +84,7 @@ test('duplicates a meal to the previous day', async ({ page }) => {
   await page.getByRole('button', { name: 'Previous day' }).click();
   const copy = page.getByRole('listitem').filter({ hasText: 'Lentil soup' });
   await expect(copy).toBeVisible();
-  await expect(copy.getByText('Milk')).toBeVisible();
+  await expect(copy.getByText('Milk', { exact: true })).toBeVisible();
 });
 
 test('edits and deletes an entry', async ({ page }) => {
