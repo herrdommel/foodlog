@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.4.0](https://github.com/herrdommel/foodlog/compare/v1.3.0...v1.4.0) (2026-12-09)
+
+
+### Features
+
+* **admin:** show user consents on the detail page ([ce7a304](https://github.com/herrdommel/foodlog/commit/ce7a304fa8caa262ca47dce91a73658de2c99075))
+* describe a meal and let the AI turn it into ingredients ([f38da49](https://github.com/herrdommel/foodlog/commit/f38da4924d50440e50452e523bd90a66f8ec913b))
+* send email reminders for missing entries ([6f8e578](https://github.com/herrdommel/foodlog/commit/6f8e578e3dbd65d2c5525e4600b83225d0319c67))
+
+
+### Bug Fixes
+
+* **docker:** upgrade busybox in the runtime image ([643c49c](https://github.com/herrdommel/foodlog/commit/643c49c0e6107fb6d8c953cce96ebd68d615fe7f))
+* format account test and scope profile save in e2e ([6629d08](https://github.com/herrdommel/foodlog/commit/6629d081d350fa5fbd8196ba0c73d04a85d5458e))
+
 ## [1.3.0](https://github.com/herrdommel/foodlog/compare/v1.2.0...v1.3.0) (2026-12-02)
 
 
