@@ -306,6 +306,7 @@
     "empty": "You have no custom ingredients yet.",
     "usedIn_one": "used in {{count}} entry",
     "usedIn_other": "used in {{count}} entries",
+    "notChecked": "Allergens not checked yet: not analysed at allergen level until you assign some.",
     "noAllergens": "No allergens assigned: not analysed at allergen level.",
     "confirmDeleteUnused": "Delete “{{name}}”?",
     "editName": "Name of {{name}}",
@@ -456,7 +457,8 @@
         "privacy": "Privacy policy",
         "ai": "AI analysis",
         "ai_photo": "AI photo recognition",
-        "ai_describe": "AI meal description"
+        "ai_describe": "AI meal description",
+        "ai_allergens": "AI allergen detection"
       },
       "consentGiven": "Given on {{date}}",
       "consentVersion": "version {{version}}",
@@ -504,6 +506,7 @@
       "barcode_scan": "Barcode scan",
       "ai_photo": "Photo recognition",
       "ai_describe": "Meal description",
+      "ai_allergens": "Allergen detection",
       "context_factors": "Sleep and stress",
       "email_reminders": "Email reminders"
     },
@@ -626,6 +629,11 @@
       "title": "Consent for meal descriptions",
       "text": "When you use the meal description, the text you type is sent to the selected provider and analysed there to suggest ingredients. It is not stored by Foodlog I/O. Do not include names or other personal details. The providers are based in the USA, where data protection may not be equivalent to EU law, for example authorities may be able to access data. The provider's privacy policy applies in addition. You can withdraw your consent at any time.",
       "checkbox": "I consent to the texts I type being sent to the selected provider when I use the meal description."
+    },
+    "allergensConsent": {
+      "title": "Consent for allergen detection",
+      "text": "When you use allergen detection, the name of the ingredient you type is sent to the selected provider and analysed there to suggest allergens. It is not stored by Foodlog I/O. Do not include names or other personal details. The providers are based in the USA, where data protection may not be equivalent to EU law, for example authorities may be able to access data. The provider's privacy policy applies in addition. You can withdraw your consent at any time.",
+      "checkbox": "I consent to ingredient names I type being sent to the selected provider when I use allergen detection."
     }
   },
   "legal": {
@@ -695,6 +703,25 @@
     "analyse": "Find ingredients",
     "working": "Analysing…",
     "guess": "This is a guess by the AI. Check it before you add it."
+  },
+  "bulkAllergens": {
+    "title": "Check allergens with AI",
+    "pending_one": "{{count}} of your ingredients has not been checked for allergens yet.",
+    "pending_other": "{{count}} of your ingredients have not been checked for allergens yet.",
+    "sendNote": "Only their names are sent to {{provider}} ({{model}}) with your API key and not stored.",
+    "button": "Detect allergens for all",
+    "review": "This is a guess by the AI, not medical advice. Check each ingredient and change the selection if needed. Saving marks them as checked, also those without allergens.",
+    "save": "Save {{count}} ingredients",
+    "discard": "Discard"
+  },
+  "detectAllergens": {
+    "button": "Detect allergens with AI",
+    "working": "Analysing…",
+    "notReady": "Allergen detection needs your AI provider, a model, a key and your consent for allergen detection.",
+    "setup": "Set it up",
+    "sendNote": "The name is sent to {{provider}} ({{model}}) with your API key and not stored.",
+    "guess": "This is a guess by the AI, not medical advice. Check the selection.",
+    "none": "The AI found no allergens. Check the selection."
   },
   "landing": {
     "enlarge": "Enlarge: {{name}}",

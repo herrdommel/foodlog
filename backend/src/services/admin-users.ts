@@ -1,6 +1,7 @@
 import { count, eq, inArray } from 'drizzle-orm';
 import {
   AI_CONSENT_VERSION,
+  AI_ALLERGENS_CONSENT_VERSION,
   AI_DESCRIBE_CONSENT_VERSION,
   AI_PHOTO_CONSENT_VERSION,
   FEATURE_DEFAULTS,
@@ -83,6 +84,12 @@ export async function toAdminUserDetail(db: Database, row: UserRow): Promise<Adm
       ai?.describeConsentAt,
       ai?.describeConsentVersion,
       AI_DESCRIBE_CONSENT_VERSION,
+    ),
+    consent(
+      'ai_allergens',
+      ai?.allergensConsentAt,
+      ai?.allergensConsentVersion,
+      AI_ALLERGENS_CONSENT_VERSION,
     ),
   ];
   return {

@@ -7,6 +7,7 @@ import { ingredientName } from '../lib/format.ts';
 import { useDebounced } from '../lib/useDebounced.ts';
 import { AllergenCheckboxes } from './AllergenCheckboxes.tsx';
 import { AllergenChips } from './AllergenChips.tsx';
+import { DetectAllergens } from './DetectAllergens.tsx';
 import { Button, ErrorMessage } from './ui.tsx';
 
 export function IngredientPicker({
@@ -121,6 +122,7 @@ export function IngredientPicker({
           <legend className="px-1 text-sm font-medium">{t('tracking.createTagAllergens')}</legend>
           <ErrorMessage error={create.error} />
           <AllergenCheckboxes value={allergens} onChange={setAllergens} />
+          <DetectAllergens name={trimmed} value={allergens} onChange={setAllergens} />
           <Button type="button" onClick={submitCreate} disabled={create.isPending}>
             {t('tracking.addTag')}
           </Button>

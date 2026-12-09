@@ -17,6 +17,7 @@ const settings = (consent: boolean): AiSettingsDto => ({
   consent: { given: true, version: 2, currentVersion: 2, at: null },
   photoConsent: { given: false, at: null },
   describeConsent: { given: consent, at: null },
+  allergensConsent: { given: false, at: null },
 });
 
 const result: AiDescribeResultDto = {

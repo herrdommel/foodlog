@@ -11,6 +11,7 @@ const soup: CustomIngredientDto = {
   names: { und: 'Omas Suppe' },
   custom: true,
   allergens: ['celery'],
+  allergensReviewed: true,
   entryCount: 3,
 };
 const plain: CustomIngredientDto = {
@@ -18,6 +19,7 @@ const plain: CustomIngredientDto = {
   names: { und: 'Mein Tag' },
   custom: true,
   allergens: [],
+  allergensReviewed: false,
   entryCount: 0,
 };
 const milk: IngredientDto = {
@@ -48,9 +50,7 @@ describe('ingredients page', () => {
     expect(mine.getByText('used in 3 entries')).toBeInTheDocument();
     expect(mine.getByText('Celery')).toBeInTheDocument();
     expect(mine.getByText('used in 0 entries')).toBeInTheDocument();
-    expect(
-      mine.getByText('No allergens assigned: not analysed at allergen level.'),
-    ).toBeInTheDocument();
+    expect(mine.getByText(/Allergens not checked yet/)).toBeInTheDocument();
   });
 
   it('shows the read-only catalog', async () => {

@@ -139,6 +139,8 @@ export async function buildAccountExport(db: Database, user: typeof users.$infer
       photoConsentAt: settings?.photoConsentAt?.toISOString() ?? null,
       describeConsentVersion: settings?.describeConsentVersion ?? null,
       describeConsentAt: settings?.describeConsentAt?.toISOString() ?? null,
+      allergensConsentVersion: settings?.allergensConsentVersion ?? null,
+      allergensConsentAt: settings?.allergensConsentAt?.toISOString() ?? null,
       storedKeys: keyRows.map((row) => ({
         provider: row.provider,
         endsIn: row.last4,

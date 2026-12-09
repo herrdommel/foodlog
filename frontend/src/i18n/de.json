@@ -306,6 +306,7 @@
     "empty": "Du hast noch keine eigenen Zutaten.",
     "usedIn_one": "in {{count}} Eintrag verwendet",
     "usedIn_other": "in {{count}} Einträgen verwendet",
+    "notChecked": "Allergene noch nicht geprüft: wird nicht auf Allergen-Ebene ausgewertet, bis du welche zuordnest.",
     "noAllergens": "Keine Allergene zugeordnet: wird nicht auf Allergen-Ebene ausgewertet.",
     "confirmDeleteUnused": "„{{name}}“ löschen?",
     "editName": "Name von {{name}}",
@@ -456,7 +457,8 @@
         "privacy": "Datenschutzerklärung",
         "ai": "KI-Analyse",
         "ai_photo": "KI-Fotoerkennung",
-        "ai_describe": "KI-Mahlzeitenbeschreibung"
+        "ai_describe": "KI-Mahlzeitenbeschreibung",
+        "ai_allergens": "KI-Allergenerkennung"
       },
       "consentGiven": "Erteilt am {{date}}",
       "consentVersion": "Version {{version}}",
@@ -504,6 +506,7 @@
       "barcode_scan": "Barcode-Scan",
       "ai_photo": "Foto-Erkennung",
       "ai_describe": "Mahlzeit beschreiben",
+      "ai_allergens": "Allergenerkennung",
       "context_factors": "Schlaf und Stress",
       "email_reminders": "E-Mail-Erinnerungen"
     },
@@ -626,6 +629,11 @@
       "title": "Einwilligung für Mahlzeit-Beschreibungen",
       "text": "Wenn du die Mahlzeit-Beschreibung nutzt, wird der Text, den du eingibst, an den ausgewählten Anbieter gesendet und dort ausgewertet, um Zutaten vorzuschlagen. Foodlog I/O speichert ihn nicht. Schreibe keine Namen oder andere persönliche Angaben hinein. Die Anbieter sitzen in den USA, wo der Datenschutz dem EU-Recht möglicherweise nicht gleichwertig ist, zum Beispiel können Behörden unter Umständen auf Daten zugreifen. Zusätzlich gilt die Datenschutzerklärung des Anbieters. Du kannst deine Einwilligung jederzeit widerrufen.",
       "checkbox": "Ich willige ein, dass Texte, die ich eingebe, bei der Mahlzeit-Beschreibung an den ausgewählten Anbieter gesendet werden."
+    },
+    "allergensConsent": {
+      "title": "Einwilligung für die Allergenerkennung",
+      "text": "Wenn du die Allergenerkennung nutzt, wird der Name der Zutat, den du eingibst, an den ausgewählten Anbieter gesendet und dort ausgewertet, um Allergene vorzuschlagen. Foodlog I/O speichert ihn nicht. Schreibe keine Namen oder andere persönliche Angaben hinein. Die Anbieter sitzen in den USA, wo der Datenschutz dem EU-Recht möglicherweise nicht gleichwertig ist, zum Beispiel können Behörden unter Umständen auf Daten zugreifen. Zusätzlich gilt die Datenschutzerklärung des Anbieters. Du kannst deine Einwilligung jederzeit widerrufen.",
+      "checkbox": "Ich willige ein, dass Zutatennamen, die ich eingebe, bei der Allergenerkennung an den ausgewählten Anbieter gesendet werden."
     }
   },
   "legal": {
@@ -695,6 +703,25 @@
     "analyse": "Zutaten finden",
     "working": "Wird ausgewertet…",
     "guess": "Das ist eine Vermutung der KI. Prüfe sie, bevor du sie hinzufügst."
+  },
+  "bulkAllergens": {
+    "title": "Allergene per KI prüfen",
+    "pending_one": "{{count}} deiner Zutaten wurde noch nicht auf Allergene geprüft.",
+    "pending_other": "{{count}} deiner Zutaten wurden noch nicht auf Allergene geprüft.",
+    "sendNote": "Nur die Namen werden mit deinem API-Key an {{provider}} ({{model}}) gesendet und nicht gespeichert.",
+    "button": "Allergene für alle erkennen",
+    "review": "Das ist eine Vermutung der KI, keine medizinische Beratung. Prüfe jede Zutat und ändere die Auswahl bei Bedarf. Mit dem Speichern gelten sie als geprüft, auch die ohne Allergene.",
+    "save": "{{count}} Zutaten speichern",
+    "discard": "Verwerfen"
+  },
+  "detectAllergens": {
+    "button": "Allergene per KI erkennen",
+    "working": "Wird ausgewertet…",
+    "notReady": "Die Allergenerkennung braucht deinen KI-Anbieter, ein Modell, einen Key und deine Einwilligung für die Allergenerkennung.",
+    "setup": "Einrichten",
+    "sendNote": "Der Name wird mit deinem API-Key an {{provider}} ({{model}}) gesendet und nicht gespeichert.",
+    "guess": "Das ist eine Vermutung der KI, keine medizinische Beratung. Prüfe die Auswahl.",
+    "none": "Die KI hat keine Allergene gefunden. Prüfe die Auswahl."
   },
   "landing": {
     "enlarge": "Vergrößern: {{name}}",

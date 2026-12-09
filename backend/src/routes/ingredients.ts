@@ -46,7 +46,11 @@ export async function ingredientRoutes(app: FastifyInstance, { db }: AppDeps) {
     }
     const id = newId();
     await db.transaction(async (tx) => {
-      await tx.insert(ingredients).values({ id, userId });
+      await tx.insert(ingredients).values({
+        id,
+        userId,
+        allergensReviewedAt: body.allergens.length > 0 ? new Date() : null,
+      });
       await tx
         .insert(ingredientNames)
         .values({ ingredientId: id, locale: NEUTRAL_LOCALE, name: body.name });
@@ -76,6 +80,10 @@ export async function ingredientRoutes(app: FastifyInstance, { db }: AppDeps) {
           .values({ ingredientId: id, locale: NEUTRAL_LOCALE, name: body.name });
       }
       if (body.allergens !== undefined) {
+        await tx
+          .update(ingredients)
+          .set({ allergensReviewedAt: new Date() })
+          .where(eq(ingredients.id, id));
         await tx.delete(ingredientAllergens).where(eq(ingredientAllergens.ingredientId, id));
         if (body.allergens.length > 0) {
           await tx

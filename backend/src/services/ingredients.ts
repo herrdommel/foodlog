@@ -1,4 +1,4 @@
-import { and, count, eq, inArray, isNull, like, or, sql } from 'drizzle-orm';
+import { and, count, eq, inArray, isNull, like, notInArray, or, sql } from 'drizzle-orm';
 import { type Allergen, type CustomIngredientDto, type IngredientDto } from '@foodlog/shared';
 import type { Database } from '../db/client.ts';
 import {
@@ -157,5 +157,31 @@ export async function listCustomIngredients(
       .groupBy(entryIngredients.ingredientId),
   ]);
   const totals = new Map(counts.map((row) => [row.ingredientId, row.total]));
-  return dtos.map((dto) => ({ ...dto, entryCount: totals.get(dto.id) ?? 0 }));
+  const reviewed = new Map(rows.map((row) => [row.id, row.allergensReviewedAt !== null]));
+  return dtos.map((dto) => ({
+    ...dto,
+    allergensReviewed: reviewed.get(dto.id) ?? false,
+    entryCount: totals.get(dto.id) ?? 0,
+  }));
+}
+
+export async function unreviewedIngredients(
+  db: Database,
+  userId: string,
+  excludeIds: string[],
+  limit: number,
+): Promise<{ batch: IngredientDto[]; remaining: number }> {
+  const rows = await db
+    .select()
+    .from(ingredients)
+    .where(
+      and(
+        eq(ingredients.userId, userId),
+        isNull(ingredients.allergensReviewedAt),
+        excludeIds.length > 0 ? notInArray(ingredients.id, excludeIds) : undefined,
+      ),
+    )
+    .orderBy(ingredients.createdAt, ingredients.id);
+  const batch = await toIngredientDtos(db, rows.slice(0, limit));
+  return { batch, remaining: Math.max(0, rows.length - limit) };
 }

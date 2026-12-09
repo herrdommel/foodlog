@@ -99,6 +99,20 @@
       "when": 1796802918809,
       "tag": "20261209075518_ai_describe_consent",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "5",
+      "when": 1796826895449,
+      "tag": "20261209143455_ai_allergens_consent",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "5",
+      "when": 1796828064322,
+      "tag": "20261209145424_ingredient_allergens_reviewed",
+      "breakpoints": true
     }
   ]
 }

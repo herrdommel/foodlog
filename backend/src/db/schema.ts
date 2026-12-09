@@ -229,6 +229,7 @@ export const ingredients = mysqlTable(
     catalogKey: varchar('catalog_key', { length: 64 }).unique(),
     userId: varchar('user_id', { length: 36 }).references(() => users.id, { onDelete: 'cascade' }),
     createdAt: datetime('created_at').notNull().default(utcNow),
+    allergensReviewedAt: datetime('allergens_reviewed_at'),
   },
   (table) => [index('ingredients_user_id_idx').on(table.userId)],
 );
@@ -379,4 +380,6 @@ export const aiSettings = mysqlTable('ai_settings', {
   photoConsentAt: datetime('photo_consent_at'),
   describeConsentVersion: int('describe_consent_version'),
   describeConsentAt: datetime('describe_consent_at'),
+  allergensConsentVersion: int('allergens_consent_version'),
+  allergensConsentAt: datetime('allergens_consent_at'),
 });

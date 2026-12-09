@@ -10,6 +10,8 @@ import {
 } from '../api/hooks.ts';
 import { AllergenCheckboxes } from '../components/AllergenCheckboxes.tsx';
 import { AllergenChips } from '../components/AllergenChips.tsx';
+import { BulkAllergens } from '../components/BulkAllergens.tsx';
+import { DetectAllergens } from '../components/DetectAllergens.tsx';
 import { Button, Card, ErrorMessage, Field } from '../components/ui.tsx';
 import { ingredientName, typedName } from '../lib/format.ts';
 
@@ -47,6 +49,7 @@ function CreateCard() {
           <legend className="text-sm font-medium">{t('ingredientsPage.containsLabel')}</legend>
           <AllergenCheckboxes value={allergens} onChange={setAllergens} />
         </fieldset>
+        <DetectAllergens name={name} value={allergens} onChange={setAllergens} />
         <Button type="submit" disabled={create.isPending} className="w-full sm:w-auto">
           {t('ingredientsPage.create')}
         </Button>
@@ -88,6 +91,7 @@ function CustomRow({ ingredient }: { ingredient: CustomIngredientDto }) {
             <legend className="text-sm font-medium">{t('ingredientsPage.containsLabel')}</legend>
             <AllergenCheckboxes value={allergens} onChange={setAllergens} />
           </fieldset>
+          <DetectAllergens name={name} value={allergens} onChange={setAllergens} />
           <div className="flex gap-3">
             <Button type="submit" disabled={update.isPending}>
               {t('ingredientsPage.save')}
@@ -123,7 +127,11 @@ function CustomRow({ ingredient }: { ingredient: CustomIngredientDto }) {
           <AllergenChips allergens={ingredient.allergens} />
         </div>
       ) : (
-        <p className="text-sm text-fg/75">{t('ingredientsPage.noAllergens')}</p>
+        <p className="text-sm text-fg/75">
+          {ingredient.allergensReviewed
+            ? t('ingredientsPage.noAllergens')
+            : t('ingredientsPage.notChecked')}
+        </p>
       )}
       <ErrorMessage error={remove.error} />
       {mode === 'delete' ? (
@@ -180,15 +188,18 @@ function CustomList() {
   const { t } = useTranslation();
   const mine = useMyIngredients();
   return (
-    <Card title={t('ingredientsPage.myTitle')}>
-      <ErrorMessage error={mine.error} />
-      {mine.data?.length === 0 && <p className="text-fg/75">{t('ingredientsPage.empty')}</p>}
-      <ul className="divide-y divide-fg/10">
-        {mine.data?.map((ingredient) => (
-          <CustomRow key={ingredient.id} ingredient={ingredient} />
-        ))}
-      </ul>
-    </Card>
+    <>
+      <BulkAllergens pending={(mine.data ?? []).filter((item) => !item.allergensReviewed)} />
+      <Card title={t('ingredientsPage.myTitle')}>
+        <ErrorMessage error={mine.error} />
+        {mine.data?.length === 0 && <p className="text-fg/75">{t('ingredientsPage.empty')}</p>}
+        <ul className="divide-y divide-fg/10">
+          {mine.data?.map((ingredient) => (
+            <CustomRow key={ingredient.id} ingredient={ingredient} />
+          ))}
+        </ul>
+      </Card>
+    </>
   );
 }
 

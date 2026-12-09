@@ -2,6 +2,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import {
   AI_CONSENT_VERSION,
+  AI_ALLERGENS_CONSENT_VERSION,
   AI_DESCRIBE_CONSENT_VERSION,
   AI_PHOTO_CONSENT_VERSION,
   type AdminUserDetailDto,
@@ -135,7 +136,13 @@ describe('user list and detail', () => {
 
   it('returns the consents with their versions', async () => {
     const body = await detail();
-    expect(body.consents.map((c) => c.key)).toEqual(['privacy', 'ai', 'ai_photo', 'ai_describe']);
+    expect(body.consents.map((c) => c.key)).toEqual([
+      'privacy',
+      'ai',
+      'ai_photo',
+      'ai_describe',
+      'ai_allergens',
+    ]);
     expect(body.consents[0]!.givenAt).not.toBeNull();
     expect(body.consents.slice(1)).toEqual([
       { key: 'ai', givenAt: null, version: null, currentVersion: AI_CONSENT_VERSION },
@@ -145,6 +152,12 @@ describe('user list and detail', () => {
         givenAt: null,
         version: null,
         currentVersion: AI_DESCRIBE_CONSENT_VERSION,
+      },
+      {
+        key: 'ai_allergens',
+        givenAt: null,
+        version: null,
+        currentVersion: AI_ALLERGENS_CONSENT_VERSION,
       },
     ]);
 
@@ -448,6 +461,7 @@ describe('settings and feature flags', () => {
     const initial = (await get(t.app, '/api/admin/settings', adminCookie)).json();
     expect(initial.publicRegistration).toBe(false);
     expect(initial.features.map((f: { key: string }) => f.key).sort()).toEqual([
+      'ai_allergens',
       'ai_analysis',
       'ai_describe',
       'ai_photo',

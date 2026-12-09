@@ -207,6 +207,18 @@ export function createMockProvider(): AiProvider {
           ],
         });
       }
+      if (user.startsWith('<ingredients>')) {
+        const count = (user.match(/"n":/g) ?? []).length;
+        return JSON.stringify({
+          items: Array.from({ length: count }, (_, n) => ({
+            n,
+            allergens: n % 2 === 0 ? ['lactose', 'milk_protein'] : [],
+          })),
+        });
+      }
+      if (user.startsWith('<ingredient>')) {
+        return JSON.stringify({ allergens: ['lactose', 'milk_protein'] });
+      }
       if (user.startsWith('<description>')) {
         return JSON.stringify({
           items: [

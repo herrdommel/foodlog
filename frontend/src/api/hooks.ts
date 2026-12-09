@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  AI_ALLERGENS_CONSENT_VERSION,
   AI_CONSENT_VERSION,
   AI_DESCRIBE_CONSENT_VERSION,
   AI_PHOTO_CONSENT_VERSION,
@@ -8,6 +9,8 @@ import {
 import type {
   AdminSettingsDto,
   ReminderSettings,
+  AiAllergensBulkResultDto,
+  AiAllergensResultDto,
   AiDescribeResultDto,
   AiModelsDto,
   AiPhotoResultDto,
@@ -579,10 +582,11 @@ export function useAdminAudit() {
 
 export const aiSettingsKey = ['ai', 'settings'] as const;
 
-export function useAiSettings() {
+export function useAiSettings(enabled = true) {
   return useQuery({
     queryKey: aiSettingsKey,
     queryFn: () => api<AiSettingsDto>('/api/ai/settings'),
+    enabled,
   });
 }
 
@@ -667,6 +671,34 @@ export function useRecognizePhoto() {
 export function useDescribeMeal() {
   return useMutation({
     mutationFn: (text: string) => api<AiDescribeResultDto>('/api/ai/describe', { body: { text } }),
+  });
+}
+
+export function useGiveAiAllergensConsent() {
+  return useAiSettingsMutation(() =>
+    api<AiSettingsDto>('/api/ai/allergens-consent', {
+      body: { version: AI_ALLERGENS_CONSENT_VERSION },
+    }),
+  );
+}
+
+export function useWithdrawAiAllergensConsent() {
+  return useAiSettingsMutation(() =>
+    api<AiSettingsDto>('/api/ai/allergens-consent', { method: 'DELETE' }),
+  );
+}
+
+export function useDetectAllergens() {
+  return useMutation({
+    mutationFn: (name: string) =>
+      api<AiAllergensResultDto>('/api/ai/allergens', { body: { name } }),
+  });
+}
+
+export function useDetectAllergensBulk() {
+  return useMutation({
+    mutationFn: (excludeIds: string[]) =>
+      api<AiAllergensBulkResultDto>('/api/ai/allergens-bulk', { body: { excludeIds } }),
   });
 }
 

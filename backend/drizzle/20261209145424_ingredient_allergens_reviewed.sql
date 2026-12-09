@@ -1,0 +1,2 @@
+ALTER TABLE `ingredients` ADD `allergens_reviewed_at` datetime;--> statement-breakpoint
+UPDATE `ingredients` SET `allergens_reviewed_at` = `created_at` WHERE `user_id` IS NOT NULL AND `id` IN (SELECT `ingredient_id` FROM `ingredient_allergens`);

@@ -35,6 +35,19 @@ export interface AiPhotoResultDto {
 
 export type AiDescribeResultDto = AiPhotoResultDto;
 
+export interface AiAllergensBulkResultDto {
+  items: { id: string; name: string; allergens: Allergen[] }[];
+  remaining: number;
+  provider: 'anthropic' | 'openai';
+  model: string;
+}
+
+export interface AiAllergensResultDto {
+  allergens: Allergen[];
+  provider: 'anthropic' | 'openai';
+  model: string;
+}
+
 export interface ProductLookupDto {
   barcode: string;
   name: string;

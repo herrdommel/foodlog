@@ -1,9 +1,14 @@
 import { eq, and } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import {
+  AI_ALLERGENS_BULK_MAX,
+  AI_ALLERGENS_CONSENT_VERSION,
   AI_CONSENT_VERSION,
   AI_DESCRIBE_CONSENT_VERSION,
   AI_PHOTO_CONSENT_VERSION,
+  aiAllergensBulkSchema,
+  aiAllergensConsentSchema,
+  aiAllergensSchema,
   aiConsentSchema,
   aiDescribeConsentSchema,
   aiDescribeSchema,
@@ -12,6 +17,9 @@ import {
   aiProviderSchema,
   aiRunSchema,
   aiSettingsUpdateSchema,
+  referenceName,
+  type AiAllergensBulkResultDto,
+  type AiAllergensResultDto,
   type AiDescribeResultDto,
   type AiModelsDto,
   type AiPhotoResultDto,
@@ -26,9 +34,18 @@ import { aiKeys, aiSettings } from '../db/schema.ts';
 import { AppError, parseBody } from '../lib/errors.ts';
 import { createSecretBox } from '../lib/secret-box.ts';
 import { buildAiRequest, toPreview } from '../services/ai/payload.ts';
+import {
+  ALLERGENS_BULK_SYSTEM,
+  ALLERGENS_SYSTEM,
+  allergensBulkUserMessage,
+  allergensUserMessage,
+  parseAllergensAnswer,
+  parseBulkAllergensAnswer,
+} from '../services/ai/allergens.ts';
 import { DESCRIBE_SYSTEM, describeUserMessage } from '../services/ai/describe.ts';
 import { parseIngredientAnswer } from '../services/ai/ingredient-answer.ts';
 import { PHOTO_SYSTEM, PHOTO_USER, prepareImage } from '../services/ai/photo.ts';
+import { unreviewedIngredients } from '../services/ingredients.ts';
 import { resolveCandidates } from '../services/suggestions.ts';
 import { ProviderError, type AiProviders } from '../services/ai/providers.ts';
 
@@ -74,6 +91,13 @@ export async function aiRoutes(
       app.requireFeature('ai_describe'),
     ],
   };
+  const allergensGuard = {
+    preHandler: [
+      app.requireUser,
+      app.requireFeature('ai_analysis'),
+      app.requireFeature('ai_allergens'),
+    ],
+  };
   const limited = (max: number) => ({
     ...guard,
     config: { rateLimit: { max, timeWindow: '1 minute' } },
@@ -92,6 +116,8 @@ export async function aiRoutes(
     const consentGiven = settings?.consentVersion === AI_CONSENT_VERSION;
     const photoConsentGiven = settings?.photoConsentVersion === AI_PHOTO_CONSENT_VERSION;
     const describeConsentGiven = settings?.describeConsentVersion === AI_DESCRIBE_CONSENT_VERSION;
+    const allergensConsentGiven =
+      settings?.allergensConsentVersion === AI_ALLERGENS_CONSENT_VERSION;
     return {
       provider: settings?.provider ?? null,
       model: settings?.model ?? null,
@@ -110,6 +136,10 @@ export async function aiRoutes(
         given: describeConsentGiven,
         at: describeConsentGiven ? (settings?.describeConsentAt?.toISOString() ?? null) : null,
       },
+      allergensConsent: {
+        given: allergensConsentGiven,
+        at: allergensConsentGiven ? (settings?.allergensConsentAt?.toISOString() ?? null) : null,
+      },
     };
   }
 
@@ -124,6 +154,8 @@ export async function aiRoutes(
       photoConsentAt: Date | null;
       describeConsentVersion: number | null;
       describeConsentAt: Date | null;
+      allergensConsentVersion: number | null;
+      allergensConsentAt: Date | null;
     }>,
   ) {
     await db
@@ -253,6 +285,23 @@ export async function aiRoutes(
     return settingsFor(request.user!.id);
   });
 
+  app.post('/api/ai/allergens-consent', allergensGuard, async (request) => {
+    parseBody(aiAllergensConsentSchema, request.body);
+    await updateSettings(request.user!.id, {
+      allergensConsentVersion: AI_ALLERGENS_CONSENT_VERSION,
+      allergensConsentAt: new Date(),
+    });
+    return settingsFor(request.user!.id);
+  });
+
+  app.delete('/api/ai/allergens-consent', guard, async (request) => {
+    await updateSettings(request.user!.id, {
+      allergensConsentVersion: null,
+      allergensConsentAt: null,
+    });
+    return settingsFor(request.user!.id);
+  });
+
   app.post(
     '/api/ai/photo',
     { ...photoGuard, config: { rateLimit: { max: 10, timeWindow: '1 minute' } } },
@@ -325,6 +374,101 @@ export async function aiRoutes(
         });
         const suggestions = await resolveCandidates(db, user.id, parseIngredientAnswer(answer));
         return { suggestions, provider: settings.provider, model: settings.model };
+      } catch (error) {
+        if (error instanceof AppError) throw error;
+        throw providerFailure(error);
+      }
+    },
+  );
+
+  app.post(
+    '/api/ai/allergens',
+    { ...allergensGuard, config: { rateLimit: { max: 20, timeWindow: '1 minute' } } },
+    async (request): Promise<AiAllergensResultDto> => {
+      const { name } = parseBody(aiAllergensSchema, request.body);
+      const user = request.user!;
+      const settings = await settingsFor(user.id);
+      if (!settings.allergensConsent.given) {
+        throw new AppError(
+          403,
+          'allergens_consent_required',
+          'Consent is required before an ingredient name is sent',
+        );
+      }
+      if (!settings.provider || !settings.model) {
+        throw new AppError(
+          409,
+          'ai_not_configured',
+          'Choose a provider, a model and store a key first',
+        );
+      }
+      const apiKey = await storedKey(user.id, settings.provider);
+      try {
+        const answer = await aiProviders[settings.provider].generate({
+          apiKey,
+          model: settings.model,
+          system: ALLERGENS_SYSTEM[user.locale],
+          user: allergensUserMessage(name),
+        });
+        return {
+          allergens: parseAllergensAnswer(answer),
+          provider: settings.provider,
+          model: settings.model,
+        };
+      } catch (error) {
+        if (error instanceof AppError) throw error;
+        throw providerFailure(error);
+      }
+    },
+  );
+
+  app.post(
+    '/api/ai/allergens-bulk',
+    { ...allergensGuard, config: { rateLimit: { max: 10, timeWindow: '1 minute' } } },
+    async (request): Promise<AiAllergensBulkResultDto> => {
+      const { excludeIds } = parseBody(aiAllergensBulkSchema, request.body ?? {});
+      const user = request.user!;
+      const settings = await settingsFor(user.id);
+      if (!settings.allergensConsent.given) {
+        throw new AppError(
+          403,
+          'allergens_consent_required',
+          'Consent is required before ingredient names are sent',
+        );
+      }
+      if (!settings.provider || !settings.model) {
+        throw new AppError(
+          409,
+          'ai_not_configured',
+          'Choose a provider, a model and store a key first',
+        );
+      }
+      const { batch, remaining } = await unreviewedIngredients(
+        db,
+        user.id,
+        excludeIds,
+        AI_ALLERGENS_BULK_MAX,
+      );
+      const result = { remaining, provider: settings.provider, model: settings.model };
+      if (batch.length === 0) return { items: [], ...result };
+      const names = batch.map((ingredient) => referenceName(ingredient.names));
+      const apiKey = await storedKey(user.id, settings.provider);
+      try {
+        const answer = await aiProviders[settings.provider].generate({
+          apiKey,
+          model: settings.model,
+          system: ALLERGENS_BULK_SYSTEM[user.locale],
+          user: allergensBulkUserMessage(names),
+        });
+        const allergens = parseBulkAllergensAnswer(answer, batch.length);
+        return {
+          items: batch.map((ingredient, index) => ({
+            id: ingredient.id,
+            name: names[index]!,
+            allergens: allergens[index]!,
+          })),
+          ...result,
+        };
       } catch (error) {
         if (error instanceof AppError) throw error;
         throw providerFailure(error);

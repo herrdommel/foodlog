@@ -131,7 +131,10 @@ export const ingredientInputSchema = z.object({
   allergens: z.array(allergenSchema).max(ALLERGENS.length).default([]),
 });
 
-export const ingredientUpdateSchema = ingredientInputSchema.partial();
+export const ingredientUpdateSchema = z.object({
+  name: ingredientInputSchema.shape.name.optional(),
+  allergens: z.array(allergenSchema).max(ALLERGENS.length).optional(),
+});
 
 export const ingredientSearchSchema = z.object({
   q: z.string().trim().max(80).default(''),
@@ -156,6 +159,7 @@ export interface IngredientDto {
 }
 
 export interface CustomIngredientDto extends IngredientDto {
+  allergensReviewed: boolean;
   entryCount: number;
 }
 
@@ -288,6 +292,7 @@ export type AiProviderId = z.infer<typeof aiProviderSchema>;
 export const AI_CONSENT_VERSION = 2;
 export const AI_PHOTO_CONSENT_VERSION = 1;
 export const AI_DESCRIBE_CONSENT_VERSION = 1;
+export const AI_ALLERGENS_CONSENT_VERSION = 1;
 
 export const aiKeySchema = z.object({
   apiKey: z
@@ -312,11 +317,25 @@ export const aiDescribeConsentSchema = z.object({
   version: z.literal(AI_DESCRIBE_CONSENT_VERSION),
 });
 
+export const aiAllergensConsentSchema = z.object({
+  version: z.literal(AI_ALLERGENS_CONSENT_VERSION),
+});
+
 export const aiRunSchema = analysisQuerySchema;
 
 export const MEAL_DESCRIPTION_MAX = 1000;
 export const aiDescribeSchema = z.object({
   text: z.string().trim().min(3).max(MEAL_DESCRIPTION_MAX),
+});
+
+export const AI_ALLERGENS_BULK_MAX = 30;
+export const aiAllergensBulkSchema = z.object({
+  excludeIds: z.array(z.uuid()).max(500).default([]),
+});
+
+export const INGREDIENT_NAME_MAX = 80;
+export const aiAllergensSchema = z.object({
+  name: z.string().trim().min(2).max(INGREDIENT_NAME_MAX),
 });
 
 export interface AiSettingsDto {
@@ -326,6 +345,7 @@ export interface AiSettingsDto {
   consent: { given: boolean; version: number; currentVersion: number; at: string | null };
   photoConsent: { given: boolean; at: string | null };
   describeConsent: { given: boolean; at: string | null };
+  allergensConsent: { given: boolean; at: string | null };
 }
 
 export interface AiModelsDto {
