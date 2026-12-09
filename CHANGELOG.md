@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.5.0](https://github.com/herrdommel/foodlog/compare/v1.4.0...v1.5.0) (2026-12-09)
+
+
+### Features
+
+* detect allergens of own ingredients with ai, also in bulk ([830f6bc](https://github.com/herrdommel/foodlog/commit/830f6bcd3e919d0fa85eba70101856b67b8232b3))
+* duplicate meals and drinks with current date and time ([a37908f](https://github.com/herrdommel/foodlog/commit/a37908fb25f544aa8dd69b9abf6bfff815c791d1))
+
 ## [1.4.0](https://github.com/herrdommel/foodlog/compare/v1.3.0...v1.4.0) (2026-12-09)
 
 
