@@ -86,8 +86,9 @@ test('changes profile, avatar and email address', async ({ page, request }) => {
   await loginViaApi(page, email);
 
   await page.goto('/profile');
-  await page.getByLabel('Name', { exact: true }).fill('Anna B.');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  const preferences = page.getByRole('region', { name: 'Preferences' });
+  await preferences.getByLabel('Name', { exact: true }).fill('Anna B.');
+  await preferences.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText('Saved')).toBeVisible();
 
   await page.getByRole('button', { name: 'Choose avatar 7' }).click();
