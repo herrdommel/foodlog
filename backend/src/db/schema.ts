@@ -212,6 +212,16 @@ export const userFeatureOverrides = mysqlTable(
   (table) => [primaryKey({ columns: [table.userId, table.key] })],
 );
 
+export const reminderSettings = mysqlTable('reminder_settings', {
+  userId: varchar('user_id', { length: 36 })
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  enabled: boolean('enabled').notNull().default(false),
+  hour: tinyint('hour').notNull().default(20),
+  lastSentDate: varchar('last_sent_date', { length: 10 }),
+  sentStreak: tinyint('sent_streak').notNull().default(0),
+});
+
 export const ingredients = mysqlTable(
   'ingredients',
   {

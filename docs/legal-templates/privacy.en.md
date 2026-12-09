@@ -25,7 +25,7 @@ Foodlog I/O is a diary in which you record food, drinks, symptoms, stool consist
 
 **Second factor and passkeys.** If you turn them on, we store the secret of your authenticator app (encrypted), the public key and name of each passkey with the dates it was added and last used, and hashes of your recovery codes. A passkey's private key never leaves your device or password manager. We do not process biometric data. Legal basis: our legitimate interest and yours in securing your account, Art. 6(1)(f) GDPR.
 
-**Emails.** We send emails that are needed for your account (confirmation, password reset, email change, invitations). They are sent through [NAME OF THE MAIL SERVER OR PROVIDER].
+**Emails.** We send emails that are needed for your account (confirmation, password reset, email change, invitations). If you turn it on in your profile, we also send a reminder email when you have not logged anything that day; it contains no entries and you can turn it off at any time. It turns itself off after seven reminders in a row without an entry. The emails are sent through [NAME OF THE MAIL SERVER OR PROVIDER].
 
 **Contact form.** If you write to us through the contact form, we process your name, email address and message to answer it. The details are sent by email to our mailbox and are not stored in the application. [RETENTION OF ENQUIRIES, FOR EXAMPLE: We delete the enquiry six months after it was handled.] Legal basis: legitimate interest in answering enquiries, Art. 6(1)(f) GDPR, and for contract-related enquiries Art. 6(1)(b) GDPR.
 

@@ -2,7 +2,9 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
+import type { ReminderSettings } from '@foodlog/shared';
 import { server } from '../test/server.ts';
+import { choose } from '../test/select.ts';
 import { meResponse, mockLoggedIn, renderApp } from '../test/render.tsx';
 
 describe('profile page', () => {
@@ -139,5 +141,37 @@ describe('profile page', () => {
     await user.type(card.getByLabelText('Password'), 'correct horse battery');
     await user.click(card.getByRole('button', { name: 'Delete account permanently' }));
     expect(await card.findByRole('alert')).toHaveTextContent(/last administrator/);
+  });
+});
+
+describe('email reminder', () => {
+  it('saves the chosen time', async () => {
+    mockLoggedIn();
+    let body: ReminderSettings | undefined;
+    server.use(
+      http.get('/api/me/reminder', () => HttpResponse.json({ enabled: false, hour: 20 })),
+      http.put('/api/me/reminder', async ({ request }) => {
+        body = (await request.json()) as ReminderSettings;
+        return HttpResponse.json(body!);
+      }),
+    );
+    renderApp('/profile');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('checkbox', { name: 'Remind me by email' }));
+    await choose(user, 'Time of day (your time zone)', '18:00');
+    await user.click(
+      within(screen.getByRole('region', { name: 'Email reminder' })).getByRole('button', {
+        name: 'Save',
+      }),
+    );
+    expect(await screen.findByText('Saved', { selector: 'span' })).toBeInTheDocument();
+    expect(body).toEqual({ enabled: true, hour: 18 });
+  });
+
+  it('is hidden when the feature is off', async () => {
+    mockLoggedIn({ ...meResponse, features: { ...meResponse.features, email_reminders: false } });
+    renderApp('/profile');
+    await screen.findByRole('heading', { name: 'Profile' });
+    expect(screen.queryByRole('region', { name: 'Email reminder' })).not.toBeInTheDocument();
   });
 });

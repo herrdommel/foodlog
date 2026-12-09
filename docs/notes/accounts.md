@@ -22,6 +22,14 @@ Notes for developers and Claude. Read before changing admin features, account de
 - Contact form (`/contact`, `POST /api/contact`): public, no storage, the message is mailed to `CONTACT_TO` with the visitor as Reply-To. Without `CONTACT_TO` it answers 404 `contact_unavailable`. Spam protection is a rate limit (5 per 10 minutes per IP), a hidden honeypot field (`website`, answered with a fake success) and size limits, no captcha on purpose. The imprint links to it; the privacy text says the message lives in the operator's mailbox, so keep the retention sentence in `docs/legal-templates` accurate.
 - The AI consent texts mention the transfer to the USA (Art. 49 GDPR needs that information). Nothing is live yet, so the consent versions were not bumped for that change; bump `AI_CONSENT_VERSION` and `AI_PHOTO_CONSENT_VERSION` for any later wording change.
 
+## Email reminders
+
+- Flag `email_reminders`. A user opts in under profile > email reminder (`GET`/`PUT /api/me/reminder`, table `reminder_settings`: `enabled` default false, local `hour` default 20, `last_sent_date`). No row means off.
+- `services/reminders.ts` runs hourly from `server.ts` (first run two minutes after start). It mails a user once per local day when the local hour is at or past the chosen hour (`>=`, so restarts and skipped DST hours do not lose the day) and the user has no entry of any type on that local day. Only active users with a verified address are considered; the global flag and a user override are checked per user.
+- Idempotency: the day is claimed with a conditional `UPDATE` on `last_sent_date` before sending, so overlapping runs cannot send twice. A failed send resets the claim and the next hourly run retries.
+- Streak limit (`REMINDER_MAX_STREAK` in `shared/`, 7): `sent_streak` counts reminders in a row without an entry. The job resets it when it finds an entry on the user's local day; turning the reminder on again (`PUT`, off to on) resets it too, changing only the hour does not. The send that reaches the limit sets `enabled` to false and its mail says it was the last one, so nothing runs for that user afterwards.
+- The mail never contains entries or health data, only links to the app and to the profile setting. The privacy text mentions the opt-in reminder.
+
 ## Two-factor and passkeys
 
 - Factors: authenticator app (TOTP, `otplib`), passkeys (WebAuthn, `@simplewebauthn/server` and `/browser`) and recovery codes. Tables `mfa_totp`, `passkeys`, `mfa_recovery_codes`, `login_challenges`, `webauthn_challenges`, all `ON DELETE CASCADE`. Backend: `services/mfa.ts` (one factory, used by `routes/mfa.ts` for management under `/api/me/mfa/*` and `routes/mfa-login.ts` for sign-in under `/api/auth/mfa/*` and `/api/auth/passkey/*`). Frontend: `components/MfaCard.tsx` on the profile, the second step in `pages/Login.tsx`, `lib/passkeys.ts` wraps the browser library (mock it in tests).

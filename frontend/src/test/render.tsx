@@ -47,6 +47,7 @@ export const meResponse: MeResponse = {
     barcode_scan: true,
     ai_photo: false,
     context_factors: true,
+    email_reminders: true,
   },
   mfa: { enabled: false, totp: false, passkeys: [], recoveryCodesLeft: 0, required: false },
 };

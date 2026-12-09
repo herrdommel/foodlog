@@ -94,6 +94,12 @@
     "emailApproved": "Die Änderung ist freigegeben. Wir haben einen Bestätigungslink an die neue Adresse gesendet, bitte öffne ihn, um abzuschließen.",
     "emailApprovalSent": "Wir haben einen Freigabelink an deine aktuelle Adresse gesendet. Nach der Freigabe erhält die neue Adresse einen Bestätigungslink.",
     "emailConfirmed": "Deine neue E-Mail-Adresse ist bestätigt.",
+    "reminder": {
+      "title": "E-Mail-Erinnerung",
+      "text": "Wenn du bis zur gewählten Uhrzeit noch nichts eingetragen hast, bekommst du an diesem Tag eine kurze E-Mail. Sie enthält nie deine Einträge. Nach {{count}} Erinnerungen in Folge ohne Eintrag schaltet sich die Erinnerung selbst aus.",
+      "enable": "Per E-Mail erinnern",
+      "hour": "Uhrzeit (in deiner Zeitzone)"
+    },
     "data": {
       "title": "Deine Daten",
       "text": "Du kannst alle zu dir gespeicherten Daten als JSON-Datei herunterladen. Sie enthält Profil, Einträge, eigene Zutaten, Vorlagen und Einstellungen, aber keine Passwörter oder Schlüssel.",
@@ -485,7 +491,8 @@
       "data_export": "Datenexport",
       "barcode_scan": "Barcode-Scan",
       "ai_photo": "Foto-Erkennung",
-      "context_factors": "Schlaf und Stress"
+      "context_factors": "Schlaf und Stress",
+      "email_reminders": "E-Mail-Erinnerungen"
     },
     "invites": {
       "title": "Einladungen",

@@ -20,6 +20,10 @@ export async function mailsTo(request: APIRequestContext, to: string) {
   return (await response.json()) as { replyTo?: string; subject: string; text: string }[];
 }
 
+export async function runReminders(request: APIRequestContext) {
+  await request.get(`${BACKEND}/__test/run-reminders`);
+}
+
 export async function latestMailLink(
   request: APIRequestContext,
   to: string,

@@ -11,6 +11,7 @@ import { hashToken, newId, newToken } from '../src/lib/crypto.ts';
 import { createSecretBox } from '../src/lib/secret-box.ts';
 import { DAY, inFuture } from '../src/lib/time.ts';
 import { createMemoryMailer } from '../src/services/mail.ts';
+import { runReminders } from '../src/services/reminders.ts';
 
 const config = loadConfig();
 const { db, pool } = createDb(config.DATABASE_URL);
@@ -58,6 +59,8 @@ app.get('/__test/mail', async (request) => {
   const { to } = request.query as { to: string };
   return mailer.outbox.filter((mail) => mail.to === to);
 });
+
+app.get('/__test/run-reminders', async () => runReminders({ db, mailer, config }));
 
 app.get('/__test/seed-demo', async (request) => {
   const { email, timezone } = request.query as { email: string; timezone?: string };

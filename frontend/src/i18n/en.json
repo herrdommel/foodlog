@@ -94,6 +94,12 @@
     "emailConfirmed": "Your new email address is confirmed.",
     "emailApproved": "The change is approved. We sent a confirmation link to the new address, please open it to finish.",
     "emailApprovalSent": "We sent an approval link to your current address. After you approve it, the new address gets a confirmation link.",
+    "reminder": {
+      "title": "Email reminder",
+      "text": "If you have not logged anything by the chosen time, we send you one short email that day. It never contains your entries. After {{count}} reminders in a row without an entry, the reminder turns itself off.",
+      "enable": "Remind me by email",
+      "hour": "Time of day (your time zone)"
+    },
     "data": {
       "title": "Your data",
       "text": "You can download all data stored about you as a JSON file. It contains your profile, entries, custom ingredients, templates and settings, but no passwords or keys.",
@@ -485,7 +491,8 @@
       "data_export": "Data export",
       "barcode_scan": "Barcode scan",
       "ai_photo": "Photo recognition",
-      "context_factors": "Sleep and stress"
+      "context_factors": "Sleep and stress",
+      "email_reminders": "Email reminders"
     },
     "invites": {
       "title": "Invitations",

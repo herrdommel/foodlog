@@ -5,5 +5,6 @@ export * from './features.ts';
 export * from './ingredient-names.ts';
 export * from './mfa.ts';
 export * from './products.ts';
+export * from './reminders.ts';
 export * from './time.ts';
 export * from './tracking.ts';

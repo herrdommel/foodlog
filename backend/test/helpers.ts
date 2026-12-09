@@ -27,6 +27,7 @@ const TABLES = [
   'templates',
   'entry_ingredients',
   'entries',
+  'reminder_settings',
   'user_feature_overrides',
   'feature_flags',
   'settings',

@@ -1,9 +1,17 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { PRESET_AVATAR_COUNT, type Locale, type PublicUser } from '@foodlog/shared';
+import {
+  PRESET_AVATAR_COUNT,
+  REMINDER_MAX_STREAK,
+  type Locale,
+  type PublicUser,
+  type ReminderSettings,
+} from '@foodlog/shared';
 import {
   useMe,
+  useReminder,
+  useUpdateReminder,
   useDeleteAccount,
   useRequestEmailChange,
   useRequestPasswordReset,
@@ -203,6 +211,64 @@ function PasswordCard() {
   );
 }
 
+const REMINDER_HOURS = Array.from({ length: 24 }, (_, hour) => ({
+  value: hour,
+  label: `${String(hour).padStart(2, '0')}:00`,
+}));
+
+function ReminderForm({ initial }: { initial: ReminderSettings }) {
+  const { t } = useTranslation();
+  const update = useUpdateReminder();
+  const [enabled, setEnabled] = useState(initial.enabled);
+  const [hour, setHour] = useState(initial.hour);
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    update.mutate({ enabled, hour });
+  };
+
+  return (
+    <form onSubmit={submit} className="space-y-4">
+      <ErrorMessage error={update.error} />
+      <label className="flex items-center gap-3 text-sm font-medium">
+        <input
+          type="checkbox"
+          checked={enabled}
+          onChange={(event) => setEnabled(event.target.checked)}
+          className="size-4 accent-brand"
+        />
+        {t('profile.reminder.enable')}
+      </label>
+      <Select
+        label={t('profile.reminder.hour')}
+        value={hour}
+        onChange={setHour}
+        options={REMINDER_HOURS}
+        disabled={!enabled}
+      />
+      <div className="grid items-center gap-2 sm:flex sm:gap-3 [&>button]:w-full sm:[&>button]:w-auto">
+        <Button type="submit" disabled={update.isPending}>
+          {t('common.save')}
+        </Button>
+        {update.isSuccess && <span className="text-sm text-accent">{t('common.saved')}</span>}
+      </div>
+    </form>
+  );
+}
+
+function ReminderCard() {
+  const { t } = useTranslation();
+  const { data } = useReminder(true);
+  return (
+    <Card title={t('profile.reminder.title')}>
+      <p className="text-sm text-fg/75">
+        {t('profile.reminder.text', { count: REMINDER_MAX_STREAK })}
+      </p>
+      {data && <ReminderForm initial={data} />}
+    </Card>
+  );
+}
+
 function DataCard() {
   const { t } = useTranslation();
   return (
@@ -305,6 +371,7 @@ export function ProfilePage() {
       <AvatarCard user={me.user} />
       <EmailCard user={me.user} />
       <PasswordCard />
+      {me.features.email_reminders && <ReminderCard />}
       {!mfaMissing && <MfaCard me={me} />}
       <DataCard />
       <DeleteCard user={me.user} />

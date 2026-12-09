@@ -2,6 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import { AI_CONSENT_VERSION, AI_PHOTO_CONSENT_VERSION, type LegalDoc } from '@foodlog/shared';
 import type {
   AdminSettingsDto,
+  ReminderSettings,
   AiModelsDto,
   AiPhotoResultDto,
   AiPreviewDto,
@@ -236,6 +237,23 @@ export function useUpdateProfile() {
       body: Partial<{ name: string; avatar: string; locale: string; timezone: string }>,
     ) => api<MeResponse>('/api/me', { method: 'PATCH', body }),
     onSuccess: (data) => queryClient.setQueryData(meKey, data),
+  });
+}
+
+export function useReminder(enabled: boolean) {
+  return useQuery({
+    queryKey: ['reminder'],
+    queryFn: () => api<ReminderSettings>('/api/me/reminder'),
+    enabled,
+  });
+}
+
+export function useUpdateReminder() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: ReminderSettings) =>
+      api<ReminderSettings>('/api/me/reminder', { method: 'PUT', body }),
+    onSuccess: (data) => queryClient.setQueryData(['reminder'], data),
   });
 }
 

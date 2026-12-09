@@ -227,9 +227,17 @@ Check the first run with `journalctl -u foodlog-backup-pull -n 20 --no-pager` an
 
 Keep the retention on every copy identical to the one in the privacy policy. If you keep copies longer than the policy says, change the policy.
 
-## 10. Retention
+## 10. Scheduled jobs
+
+The backend runs two jobs on its own timers, no cron needed.
+
+### Retention
 
 The backend removes data it no longer needs once a day (first run one minute after start): expired sessions and links, invited email addresses 7 days after an invitation was used or expired, invitations after 90 days, the administration log after 12 months, failed sign-in counters after a day, unfinished second-factor sign-ins and passkey challenges once they expire (5 minutes). You can run it by hand with `docker compose ... run --rm backend node dist/cli/retention.js`. The privacy policy template states these periods; keep both in sync.
+
+### Email reminders
+
+Once an hour (first run two minutes after start) the backend sends the opt-in email reminders (feature flag `email_reminders`). It needs no extra configuration beyond SMTP; switching the flag off globally stops it.
 
 ## 11. Operations
 

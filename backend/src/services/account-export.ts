@@ -1,5 +1,5 @@
 import { and, asc, eq, isNull } from 'drizzle-orm';
-import { referenceName } from '@foodlog/shared';
+import { DEFAULT_REMINDER_HOUR, referenceName } from '@foodlog/shared';
 import type { Database } from '../db/client.ts';
 import {
   adminAudit,
@@ -11,6 +11,7 @@ import {
   mfaTotp,
   passkeys,
   oauthAccounts,
+  reminderSettings,
   templateIngredients,
   templates,
   userFeatureOverrides,
@@ -34,6 +35,7 @@ export async function buildAccountExport(db: Database, user: typeof users.$infer
     [totp],
     passkeyRows,
     recoveryRows,
+    [reminder],
   ] = await Promise.all([
     db
       .select()
@@ -57,6 +59,7 @@ export async function buildAccountExport(db: Database, user: typeof users.$infer
       .select({ id: mfaRecoveryCodes.id })
       .from(mfaRecoveryCodes)
       .where(and(eq(mfaRecoveryCodes.userId, user.id), isNull(mfaRecoveryCodes.usedAt))),
+    db.select().from(reminderSettings).where(eq(reminderSettings.userId, user.id)),
   ]);
 
   const entryDtos = await toEntryDtos(db, entryRows);
@@ -148,6 +151,10 @@ export async function buildAccountExport(db: Database, user: typeof users.$infer
         lastUsedAt: row.lastUsedAt?.toISOString() ?? null,
       })),
       unusedRecoveryCodes: recoveryRows.length,
+    },
+    emailReminder: {
+      enabled: reminder?.enabled ?? false,
+      hour: reminder?.hour ?? DEFAULT_REMINDER_HOUR,
     },
     featureOverrides: overrides.map((row) => ({ feature: row.key, enabled: row.enabled })),
     actionsByAdministrators: actions.map((row) => ({

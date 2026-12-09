@@ -7,6 +7,7 @@ export const FEATURE_KEYS = [
   'barcode_scan',
   'ai_photo',
   'context_factors',
+  'email_reminders',
 ] as const;
 
 export const featureKeySchema = z.enum(FEATURE_KEYS);
@@ -23,6 +24,7 @@ export const FEATURE_DEFAULTS: Record<FeatureKey, { enabled: boolean; defaultFor
     barcode_scan: { enabled: true, defaultForUsers: true },
     ai_photo: { enabled: true, defaultForUsers: false },
     context_factors: { enabled: true, defaultForUsers: true },
+    email_reminders: { enabled: true, defaultForUsers: true },
   };
 
 export function resolveFlag(

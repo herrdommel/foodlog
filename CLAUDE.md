@@ -64,7 +64,7 @@ Web app for tracking food, stool consistency (Bristol scale), symptoms and medic
 - Tables: `feature_flags` (key, enabled globally, default for users) and `user_feature_overrides` (user, key, enabled). Globally off means off for everyone (kill switch). Otherwise a user override wins, else the flag default.
 - Flags are defined in code (typed registry in `shared/`), rows are created on demand. Unknown keys are rejected.
 - Backend: `app.requireFeature(key)` route guard, 403 with code `feature_disabled`. Frontend: flags come with the session/me endpoint, `useFeature(key)` hides UI. Admin UI: global toggles on the settings page, per-user toggles in user management.
-- Flags: `ai_analysis`, `google_login`, `data_export`, `barcode_scan` (default on), `ai_photo` (default off, also needs `ai_analysis`), `context_factors` (default on).
+- Flags: `ai_analysis`, `google_login`, `data_export`, `barcode_scan` (default on), `ai_photo` (default off, also needs `ai_analysis`), `context_factors` (default on), `email_reminders` (default on, each user still opts in).
 - Every new optional feature ships behind a flag. Security controls (two-factor) deliberately have none.
 
 ## Dev mode

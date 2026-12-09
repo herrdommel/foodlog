@@ -426,6 +426,7 @@ describe('settings and feature flags', () => {
       'barcode_scan',
       'context_factors',
       'data_export',
+      'email_reminders',
       'google_login',
     ]);
 

@@ -24,6 +24,7 @@ import { meRoutes } from './routes/me.ts';
 import { mfaLoginRoutes } from './routes/mfa-login.ts';
 import { mfaRoutes } from './routes/mfa.ts';
 import { productRoutes } from './routes/products.ts';
+import { reminderRoutes } from './routes/reminders.ts';
 import { templateRoutes } from './routes/templates.ts';
 import { createProviders, type AiProviders } from './services/ai/providers.ts';
 import type { Mailer } from './services/mail.ts';
@@ -110,6 +111,7 @@ export async function buildApp(deps: AppDeps) {
   await app.register(templateRoutes, deps);
   await app.register(analysisRoutes, deps);
   await app.register(exportRoutes, deps);
+  await app.register(reminderRoutes, deps);
   await app.register(legalRoutes, deps);
   await app.register(contactRoutes, deps);
   await app.register(aiRoutes, {

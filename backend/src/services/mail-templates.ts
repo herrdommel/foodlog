@@ -1,4 +1,4 @@
-import type { Locale } from '@foodlog/shared';
+import { REMINDER_MAX_STREAK, type Locale } from '@foodlog/shared';
 import type { MailMessage } from './mail.ts';
 
 type TemplateKey =
@@ -7,12 +7,15 @@ type TemplateKey =
   | 'changeEmail'
   | 'approveEmailChange'
   | 'accountExists'
-  | 'invite';
+  | 'invite'
+  | 'reminder';
 
 interface Params {
   name?: string;
   url: string;
   newEmail?: string;
+  settingsUrl?: string;
+  last?: boolean;
 }
 
 const templates: Record<
@@ -44,6 +47,14 @@ const templates: Record<
       subject: 'Foodlog I/O: Einladung',
       text: `Du wurdest zu Foodlog I/O eingeladen. Hier kannst du dich registrieren:\n${url}`,
     }),
+    reminder: ({ name, url, settingsUrl, last }) => ({
+      subject: 'Foodlog I/O: Erinnerung an deinen Eintrag',
+      text: `Hallo ${name},\n\nfür heute fehlt noch ein Eintrag in deinem Foodlog:\n${url}\n\n${
+        last
+          ? `Das war die letzte Erinnerung. Du hast ${REMINDER_MAX_STREAK} Mal in Folge keinen Eintrag gemacht, deshalb haben wir die Erinnerung ausgeschaltet. Du kannst sie in deinem Profil wieder einschalten:`
+          : 'Diese Erinnerung kannst du jederzeit in deinem Profil ausschalten:'
+      }\n${settingsUrl}`,
+    }),
   },
   en: {
     verifyEmail: ({ name, url }) => ({
@@ -69,6 +80,14 @@ const templates: Record<
     invite: ({ url }) => ({
       subject: 'Foodlog I/O: invitation',
       text: `You have been invited to Foodlog I/O. Register here:\n${url}`,
+    }),
+    reminder: ({ name, url, settingsUrl, last }) => ({
+      subject: 'Foodlog I/O: reminder to log your day',
+      text: `Hi ${name},\n\nyour Foodlog has no entry for today yet:\n${url}\n\n${
+        last
+          ? `This was the last reminder. You have not logged anything for ${REMINDER_MAX_STREAK} reminders in a row, so we turned the reminder off. You can turn it back on in your profile:`
+          : 'You can turn this reminder off in your profile at any time:'
+      }\n${settingsUrl}`,
     }),
   },
 };

@@ -9,6 +9,7 @@ import {
   sessions,
   webauthnChallenges,
 } from '../db/schema.ts';
+import { affected } from '../lib/db.ts';
 import { DAY } from '../lib/time.ts';
 
 export const RETENTION = {
@@ -27,11 +28,6 @@ export interface RetentionResult {
   audit: number;
   loginAttempts: number;
   challenges: number;
-}
-
-function affected(result: unknown): number {
-  const header = Array.isArray(result) ? result[0] : result;
-  return (header as { affectedRows?: number } | undefined)?.affectedRows ?? 0;
 }
 
 export async function runRetention(db: Database, now = new Date()): Promise<RetentionResult> {
@@ -80,24 +76,5 @@ export async function runRetention(db: Database, now = new Date()): Promise<Rete
     audit: affected(audit),
     loginAttempts: affected(attempts),
     challenges: affected(pendingLogins) + affected(webauthn),
-  };
-}
-
-export function startRetentionJob(options: {
-  run: () => Promise<unknown>;
-  onError: (error: unknown) => void;
-  startDelayMs?: number;
-  intervalMs?: number;
-}): () => void {
-  const execute = () => {
-    options.run().catch(options.onError);
-  };
-  const first = setTimeout(execute, options.startDelayMs ?? 60_000);
-  const interval = setInterval(execute, options.intervalMs ?? DAY);
-  first.unref();
-  interval.unref();
-  return () => {
-    clearTimeout(first);
-    clearInterval(interval);
   };
 }
