@@ -46,6 +46,7 @@ export const meResponse: MeResponse = {
     data_export: true,
     barcode_scan: true,
     ai_photo: false,
+    ai_describe: false,
     context_factors: true,
     email_reminders: true,
   },

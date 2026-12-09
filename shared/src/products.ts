@@ -33,6 +33,8 @@ export interface AiPhotoResultDto {
   model: string;
 }
 
+export type AiDescribeResultDto = AiPhotoResultDto;
+
 export interface ProductLookupDto {
   barcode: string;
   name: string;

@@ -19,6 +19,7 @@ function settings(overrides: Partial<AiSettingsDto> = {}): AiSettingsDto {
     },
     consent: { given: false, version: 0, currentVersion: 1, at: null },
     photoConsent: { given: false, at: null },
+    describeConsent: { given: false, at: null },
     ...overrides,
   };
 }

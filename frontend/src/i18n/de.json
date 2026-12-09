@@ -491,6 +491,7 @@
       "data_export": "Datenexport",
       "barcode_scan": "Barcode-Scan",
       "ai_photo": "Foto-Erkennung",
+      "ai_describe": "Mahlzeit beschreiben",
       "context_factors": "Schlaf und Stress",
       "email_reminders": "E-Mail-Erinnerungen"
     },
@@ -608,6 +609,11 @@
       "title": "Einwilligung für Fotos",
       "text": "Wenn du die Foto-Erkennung nutzt, wird das gewählte Foto an den ausgewählten Anbieter gesendet und dort ausgewertet. Es wird vorher verkleinert und von Metadaten wie dem Standort befreit und von Foodlog I/O nicht gespeichert. Ein Foto kann mehr zeigen, als du beabsichtigst, zum Beispiel Personen oder Dokumente. Die Anbieter sitzen in den USA, dort besteht möglicherweise kein dem EU-Recht gleichwertiger Datenschutz, zum Beispiel können Behörden auf Daten zugreifen. Zusätzlich gilt die Datenschutzerklärung des Anbieters. Du kannst deine Einwilligung jederzeit widerrufen.",
       "checkbox": "Ich willige ein, dass Fotos, die ich auswähle, bei der Foto-Erkennung an den ausgewählten Anbieter gesendet werden."
+    },
+    "describeConsent": {
+      "title": "Einwilligung für Mahlzeit-Beschreibungen",
+      "text": "Wenn du die Mahlzeit-Beschreibung nutzt, wird der Text, den du eingibst, an den ausgewählten Anbieter gesendet und dort ausgewertet, um Zutaten vorzuschlagen. Foodlog I/O speichert ihn nicht. Schreibe keine Namen oder andere persönliche Angaben hinein. Die Anbieter sitzen in den USA, wo der Datenschutz dem EU-Recht möglicherweise nicht gleichwertig ist, zum Beispiel können Behörden unter Umständen auf Daten zugreifen. Zusätzlich gilt die Datenschutzerklärung des Anbieters. Du kannst deine Einwilligung jederzeit widerrufen.",
+      "checkbox": "Ich willige ein, dass Texte, die ich eingebe, bei der Mahlzeit-Beschreibung an den ausgewählten Anbieter gesendet werden."
     }
   },
   "legal": {
@@ -663,6 +669,18 @@
     "previewAlt": "Dein Foto",
     "sendNote": "Dieses Foto wird mit deinem API-Key an {{provider}} ({{model}}) gesendet, ausgewertet und nicht gespeichert. Achte darauf, dass nichts darauf zu sehen ist, das du nicht teilen möchtest, zum Beispiel andere Personen.",
     "analyse": "Zutaten erkennen",
+    "working": "Wird ausgewertet…",
+    "guess": "Das ist eine Vermutung der KI. Prüfe sie, bevor du sie hinzufügst."
+  },
+  "describe": {
+    "open": "Mahlzeit beschreiben",
+    "title": "Mahlzeit beschreiben",
+    "notReady": "Die Beschreibung braucht deinen KI-Anbieter, ein Modell, einen Key und deine Einwilligung für Mahlzeit-Beschreibungen.",
+    "setup": "Einrichten",
+    "label": "Was hast du gegessen oder getrunken?",
+    "placeholder": "Zum Beispiel: Haferbrei mit Milch und Blaubeeren",
+    "sendNote": "Dieser Text wird mit deinem API-Key an {{provider}} ({{model}}) gesendet und in Zutaten umgewandelt. Schreibe keine Namen oder andere persönliche Angaben hinein.",
+    "analyse": "Zutaten finden",
     "working": "Wird ausgewertet…",
     "guess": "Das ist eine Vermutung der KI. Prüfe sie, bevor du sie hinzufügst."
   },

@@ -422,6 +422,7 @@ describe('settings and feature flags', () => {
     expect(initial.publicRegistration).toBe(false);
     expect(initial.features.map((f: { key: string }) => f.key).sort()).toEqual([
       'ai_analysis',
+      'ai_describe',
       'ai_photo',
       'barcode_scan',
       'context_factors',

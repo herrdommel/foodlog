@@ -15,11 +15,13 @@ import {
   useAiSettings,
   useDeleteAiKey,
   useGiveAiConsent,
+  useGiveAiDescribeConsent,
   useGiveAiPhotoConsent,
   useMe,
   useSaveAiKey,
   useUpdateAiSettings,
   useWithdrawAiConsent,
+  useWithdrawAiDescribeConsent,
   useWithdrawAiPhotoConsent,
 } from '../api/hooks.ts';
 import {
@@ -278,6 +280,59 @@ function PhotoConsentCard({ settings }: { settings: AiSettingsDto }) {
   );
 }
 
+function DescribeConsentCard({ settings }: { settings: AiSettingsDto }) {
+  const { t, i18n } = useTranslation();
+  const give = useGiveAiDescribeConsent();
+  const withdraw = useWithdrawAiDescribeConsent();
+  const [checked, setChecked] = useState(false);
+  const date = settings.describeConsent.at
+    ? new Intl.DateTimeFormat(i18n.language, { dateStyle: 'long' }).format(
+        new Date(settings.describeConsent.at),
+      )
+    : '';
+
+  return (
+    <CollapsibleCard
+      title={t('ai.describeConsent.title')}
+      summary={t('ai.consent.given', { date })}
+      defaultOpen={!settings.describeConsent.given}
+    >
+      <p className="text-sm">{t('ai.describeConsent.text')}</p>
+      <ErrorMessage error={give.error ?? withdraw.error} />
+      {settings.describeConsent.given ? (
+        <div className="space-y-3">
+          <p className="text-sm">{t('ai.consent.given', { date })}</p>
+          <ActionRow>
+            <Button type="button" variant="secondary" onClick={() => withdraw.mutate()}>
+              {t('ai.consent.withdraw')}
+            </Button>
+          </ActionRow>
+        </div>
+      ) : (
+        <>
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={checked}
+              onChange={(event) => setChecked(event.target.checked)}
+            />
+            {t('ai.describeConsent.checkbox')}
+          </label>
+          <Button
+            type="button"
+            disabled={!checked || give.isPending}
+            onClick={() => give.mutate()}
+            className="w-full sm:w-auto"
+          >
+            {t('ai.consent.give')}
+          </Button>
+        </>
+      )}
+    </CollapsibleCard>
+  );
+}
+
 function RunCard({ settings }: { settings: AiSettingsDto }) {
   const { t, i18n } = useTranslation();
   const { data: me } = useMe();
@@ -442,7 +497,15 @@ function RunCard({ settings }: { settings: AiSettingsDto }) {
   );
 }
 
-function AiCards({ settings, photo }: { settings: AiSettingsDto; photo: boolean }) {
+function AiCards({
+  settings,
+  photo,
+  describe,
+}: {
+  settings: AiSettingsDto;
+  photo: boolean;
+  describe: boolean;
+}) {
   const [runFirst] = useState(() =>
     Boolean(settings.provider && settings.model && settings.consent.given),
   );
@@ -452,6 +515,7 @@ function AiCards({ settings, photo }: { settings: AiSettingsDto; photo: boolean 
       <ProviderCard settings={settings} />
       <ConsentCard settings={settings} />
       {photo && <PhotoConsentCard settings={settings} />}
+      {describe && <DescribeConsentCard settings={settings} />}
       {!runFirst && <RunCard settings={settings} />}
     </>
   );
@@ -469,7 +533,13 @@ export function AiPage() {
         {t('ai.disclaimer')}
       </p>
       <ErrorMessage error={settings.error} />
-      {settings.data && <AiCards settings={settings.data} photo={Boolean(me?.features.ai_photo)} />}
+      {settings.data && (
+        <AiCards
+          settings={settings.data}
+          photo={Boolean(me?.features.ai_photo)}
+          describe={Boolean(me?.features.ai_describe)}
+        />
+      )}
       <p className="text-sm">
         <Link to="/analysis" className="text-accent hover:underline">
           {t('nav.analysis')}

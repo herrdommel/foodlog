@@ -377,4 +377,6 @@ export const aiSettings = mysqlTable('ai_settings', {
   consentAt: datetime('consent_at'),
   photoConsentVersion: int('photo_consent_version'),
   photoConsentAt: datetime('photo_consent_at'),
+  describeConsentVersion: int('describe_consent_version'),
+  describeConsentAt: datetime('describe_consent_at'),
 });

@@ -4,7 +4,7 @@ import sharp from 'sharp';
 import { AI_CONSENT_VERSION, type AiPhotoResultDto, type AiSettingsDto } from '@foodlog/shared';
 import { userFeatureOverrides, users } from '../src/db/schema.ts';
 import { AppError } from '../src/lib/errors.ts';
-import { parsePhotoAnswer } from '../src/services/ai/photo.ts';
+import { parseIngredientAnswer } from '../src/services/ai/ingredient-answer.ts';
 import {
   createMockProvider,
   ProviderError,
@@ -225,14 +225,16 @@ describe('photo recognition', () => {
   });
 });
 
-describe('parsePhotoAnswer', () => {
+describe('parseIngredientAnswer', () => {
   it('reads JSON inside a code fence or surrounded by text', () => {
     const text = 'Sure!\n```json\n{"items":[{"key":"egg","name":"Egg"}]}\n```';
-    expect(parsePhotoAnswer(text)).toEqual([{ catalogKey: 'egg', name: 'Egg', allergens: [] }]);
+    expect(parseIngredientAnswer(text)).toEqual([
+      { catalogKey: 'egg', name: 'Egg', allergens: [] },
+    ]);
   });
 
   it('turns an unknown key into a plain name and derives allergens from it', () => {
-    expect(parsePhotoAnswer('{"items":[{"key":"nonsense","name":"peanut butter"}]}')).toEqual([
+    expect(parseIngredientAnswer('{"items":[{"key":"nonsense","name":"peanut butter"}]}')).toEqual([
       { catalogKey: null, name: 'Peanut butter', allergens: ['peanut'] },
     ]);
   });
@@ -246,7 +248,7 @@ describe('parsePhotoAnswer', () => {
       { key: 'rice', name: 'Rice again' },
       { key: null, name: '' },
     ];
-    expect(parsePhotoAnswer(JSON.stringify({ items }))).toEqual([
+    expect(parseIngredientAnswer(JSON.stringify({ items }))).toEqual([
       { catalogKey: 'rice', name: 'Rice', allergens: [] },
     ]);
   });
@@ -256,13 +258,13 @@ describe('parsePhotoAnswer', () => {
       key: null,
       name: `Thing ${'x'.repeat(i)}`,
     }));
-    const result = parsePhotoAnswer(JSON.stringify({ items: items.slice(0, 60) }));
+    const result = parseIngredientAnswer(JSON.stringify({ items: items.slice(0, 60) }));
     expect(result.length).toBeLessThanOrEqual(20);
   });
 
   it('rejects anything that is not the expected shape', () => {
     for (const text of ['', 'no json here', '{"items": "nope"}', '{"foo": []}', '{"items": [1]']) {
-      expect(() => parsePhotoAnswer(text)).toThrow(AppError);
+      expect(() => parseIngredientAnswer(text)).toThrow(AppError);
     }
   });
 });

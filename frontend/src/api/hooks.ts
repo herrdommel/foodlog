@@ -1,8 +1,14 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AI_CONSENT_VERSION, AI_PHOTO_CONSENT_VERSION, type LegalDoc } from '@foodlog/shared';
+import {
+  AI_CONSENT_VERSION,
+  AI_DESCRIBE_CONSENT_VERSION,
+  AI_PHOTO_CONSENT_VERSION,
+  type LegalDoc,
+} from '@foodlog/shared';
 import type {
   AdminSettingsDto,
   ReminderSettings,
+  AiDescribeResultDto,
   AiModelsDto,
   AiPhotoResultDto,
   AiPreviewDto,
@@ -634,6 +640,20 @@ export function useWithdrawAiPhotoConsent() {
   );
 }
 
+export function useGiveAiDescribeConsent() {
+  return useAiSettingsMutation(() =>
+    api<AiSettingsDto>('/api/ai/describe-consent', {
+      body: { version: AI_DESCRIBE_CONSENT_VERSION },
+    }),
+  );
+}
+
+export function useWithdrawAiDescribeConsent() {
+  return useAiSettingsMutation(() =>
+    api<AiSettingsDto>('/api/ai/describe-consent', { method: 'DELETE' }),
+  );
+}
+
 export function useRecognizePhoto() {
   return useMutation({
     mutationFn: (photo: Blob) => {
@@ -641,6 +661,12 @@ export function useRecognizePhoto() {
       formData.append('file', photo, 'photo.jpg');
       return api<AiPhotoResultDto>('/api/ai/photo', { formData });
     },
+  });
+}
+
+export function useDescribeMeal() {
+  return useMutation({
+    mutationFn: (text: string) => api<AiDescribeResultDto>('/api/ai/describe', { body: { text } }),
   });
 }
 

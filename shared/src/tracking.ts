@@ -287,6 +287,7 @@ export type AiProviderId = z.infer<typeof aiProviderSchema>;
 
 export const AI_CONSENT_VERSION = 2;
 export const AI_PHOTO_CONSENT_VERSION = 1;
+export const AI_DESCRIBE_CONSENT_VERSION = 1;
 
 export const aiKeySchema = z.object({
   apiKey: z
@@ -307,8 +308,16 @@ export const aiSettingsUpdateSchema = z
 
 export const aiConsentSchema = z.object({ version: z.literal(AI_CONSENT_VERSION) });
 export const aiPhotoConsentSchema = z.object({ version: z.literal(AI_PHOTO_CONSENT_VERSION) });
+export const aiDescribeConsentSchema = z.object({
+  version: z.literal(AI_DESCRIBE_CONSENT_VERSION),
+});
 
 export const aiRunSchema = analysisQuerySchema;
+
+export const MEAL_DESCRIPTION_MAX = 1000;
+export const aiDescribeSchema = z.object({
+  text: z.string().trim().min(3).max(MEAL_DESCRIPTION_MAX),
+});
 
 export interface AiSettingsDto {
   provider: AiProviderId | null;
@@ -316,6 +325,7 @@ export interface AiSettingsDto {
   keys: Record<AiProviderId, { configured: boolean; last4: string | null }>;
   consent: { given: boolean; version: number; currentVersion: number; at: string | null };
   photoConsent: { given: boolean; at: string | null };
+  describeConsent: { given: boolean; at: string | null };
 }
 
 export interface AiModelsDto {

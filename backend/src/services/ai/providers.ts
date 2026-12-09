@@ -207,6 +207,15 @@ export function createMockProvider(): AiProvider {
           ],
         });
       }
+      if (user.startsWith('<description>')) {
+        return JSON.stringify({
+          items: [
+            { key: 'milk', name: 'Milk' },
+            { key: 'oats', name: 'Oats' },
+            { key: null, name: 'Blueberries' },
+          ],
+        });
+      }
       const entries = /"entryCount":\s*(\d+)/.exec(user)?.[1] ?? '0';
       return `MOCK ANALYSIS (${model})\n\nThis is a simulated answer. The request contained ${entries} diary entries.`;
     },

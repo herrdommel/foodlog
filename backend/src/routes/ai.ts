@@ -2,13 +2,17 @@ import { eq, and } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import {
   AI_CONSENT_VERSION,
+  AI_DESCRIBE_CONSENT_VERSION,
   AI_PHOTO_CONSENT_VERSION,
   aiConsentSchema,
+  aiDescribeConsentSchema,
+  aiDescribeSchema,
   aiPhotoConsentSchema,
   aiKeySchema,
   aiProviderSchema,
   aiRunSchema,
   aiSettingsUpdateSchema,
+  type AiDescribeResultDto,
   type AiModelsDto,
   type AiPhotoResultDto,
   type AiProviderId,
@@ -22,7 +26,9 @@ import { aiKeys, aiSettings } from '../db/schema.ts';
 import { AppError, parseBody } from '../lib/errors.ts';
 import { createSecretBox } from '../lib/secret-box.ts';
 import { buildAiRequest, toPreview } from '../services/ai/payload.ts';
-import { parsePhotoAnswer, PHOTO_SYSTEM, PHOTO_USER, prepareImage } from '../services/ai/photo.ts';
+import { DESCRIBE_SYSTEM, describeUserMessage } from '../services/ai/describe.ts';
+import { parseIngredientAnswer } from '../services/ai/ingredient-answer.ts';
+import { PHOTO_SYSTEM, PHOTO_USER, prepareImage } from '../services/ai/photo.ts';
 import { resolveCandidates } from '../services/suggestions.ts';
 import { ProviderError, type AiProviders } from '../services/ai/providers.ts';
 
@@ -61,6 +67,13 @@ export async function aiRoutes(
       app.requireFeature('ai_photo'),
     ],
   };
+  const describeGuard = {
+    preHandler: [
+      app.requireUser,
+      app.requireFeature('ai_analysis'),
+      app.requireFeature('ai_describe'),
+    ],
+  };
   const limited = (max: number) => ({
     ...guard,
     config: { rateLimit: { max, timeWindow: '1 minute' } },
@@ -78,6 +91,7 @@ export async function aiRoutes(
     };
     const consentGiven = settings?.consentVersion === AI_CONSENT_VERSION;
     const photoConsentGiven = settings?.photoConsentVersion === AI_PHOTO_CONSENT_VERSION;
+    const describeConsentGiven = settings?.describeConsentVersion === AI_DESCRIBE_CONSENT_VERSION;
     return {
       provider: settings?.provider ?? null,
       model: settings?.model ?? null,
@@ -92,6 +106,10 @@ export async function aiRoutes(
         given: photoConsentGiven,
         at: photoConsentGiven ? (settings?.photoConsentAt?.toISOString() ?? null) : null,
       },
+      describeConsent: {
+        given: describeConsentGiven,
+        at: describeConsentGiven ? (settings?.describeConsentAt?.toISOString() ?? null) : null,
+      },
     };
   }
 
@@ -104,6 +122,8 @@ export async function aiRoutes(
       consentAt: Date | null;
       photoConsentVersion: number | null;
       photoConsentAt: Date | null;
+      describeConsentVersion: number | null;
+      describeConsentAt: Date | null;
     }>,
   ) {
     await db
@@ -216,6 +236,23 @@ export async function aiRoutes(
     return settingsFor(request.user!.id);
   });
 
+  app.post('/api/ai/describe-consent', describeGuard, async (request) => {
+    parseBody(aiDescribeConsentSchema, request.body);
+    await updateSettings(request.user!.id, {
+      describeConsentVersion: AI_DESCRIBE_CONSENT_VERSION,
+      describeConsentAt: new Date(),
+    });
+    return settingsFor(request.user!.id);
+  });
+
+  app.delete('/api/ai/describe-consent', guard, async (request) => {
+    await updateSettings(request.user!.id, {
+      describeConsentVersion: null,
+      describeConsentAt: null,
+    });
+    return settingsFor(request.user!.id);
+  });
+
   app.post(
     '/api/ai/photo',
     { ...photoGuard, config: { rateLimit: { max: 10, timeWindow: '1 minute' } } },
@@ -248,7 +285,45 @@ export async function aiRoutes(
           user: PHOTO_USER,
           image,
         });
-        const suggestions = await resolveCandidates(db, user.id, parsePhotoAnswer(text));
+        const suggestions = await resolveCandidates(db, user.id, parseIngredientAnswer(text));
+        return { suggestions, provider: settings.provider, model: settings.model };
+      } catch (error) {
+        if (error instanceof AppError) throw error;
+        throw providerFailure(error);
+      }
+    },
+  );
+
+  app.post(
+    '/api/ai/describe',
+    { ...describeGuard, config: { rateLimit: { max: 10, timeWindow: '1 minute' } } },
+    async (request): Promise<AiDescribeResultDto> => {
+      const { text } = parseBody(aiDescribeSchema, request.body);
+      const user = request.user!;
+      const settings = await settingsFor(user.id);
+      if (!settings.describeConsent.given) {
+        throw new AppError(
+          403,
+          'describe_consent_required',
+          'Consent is required before a description is sent',
+        );
+      }
+      if (!settings.provider || !settings.model) {
+        throw new AppError(
+          409,
+          'ai_not_configured',
+          'Choose a provider, a model and store a key first',
+        );
+      }
+      const apiKey = await storedKey(user.id, settings.provider);
+      try {
+        const answer = await aiProviders[settings.provider].generate({
+          apiKey,
+          model: settings.model,
+          system: DESCRIBE_SYSTEM[user.locale],
+          user: describeUserMessage(text),
+        });
+        const suggestions = await resolveCandidates(db, user.id, parseIngredientAnswer(answer));
         return { suggestions, provider: settings.provider, model: settings.model };
       } catch (error) {
         if (error instanceof AppError) throw error;

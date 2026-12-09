@@ -21,6 +21,7 @@ import {
 import { ApiError } from '../api/client.ts';
 import { BarcodeLookup } from './BarcodeLookup.tsx';
 import { IngredientPicker } from './IngredientPicker.tsx';
+import { DescribeMeal } from './DescribeMeal.tsx';
 import { PhotoRecognition } from './PhotoRecognition.tsx';
 import { Select } from './Select.tsx';
 import { TemplateChips } from './TemplateChips.tsx';
@@ -79,6 +80,9 @@ export function EntryForm({
   const isFood = type === 'meal' || type === 'drink';
   const canScan = isFood && Boolean(me.data?.features.barcode_scan);
   const canPhoto = isFood && Boolean(me.data?.features.ai_analysis && me.data.features.ai_photo);
+
+  const canDescribe =
+    isFood && Boolean(me.data?.features.ai_analysis && me.data.features.ai_describe);
 
   const buildInput = (): EntryInput => {
     const base = { occurredAt: time, note: note.trim() || null };
@@ -200,7 +204,7 @@ export function EntryForm({
           />
         )}
 
-        {(canScan || canPhoto) && (
+        {(canScan || canPhoto || canDescribe) && (
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start">
             {canScan && (
               <BarcodeLookup
@@ -214,6 +218,15 @@ export function EntryForm({
             )}
             {canPhoto && (
               <PhotoRecognition
+                onBusyChange={setAdding}
+                onAdd={(added) => {
+                  const known = new Set(ingredients.map((ingredient) => ingredient.id));
+                  setIngredients([...ingredients, ...added.filter((item) => !known.has(item.id))]);
+                }}
+              />
+            )}
+            {canDescribe && (
+              <DescribeMeal
                 onBusyChange={setAdding}
                 onAdd={(added) => {
                   const known = new Set(ingredients.map((ingredient) => ingredient.id));
