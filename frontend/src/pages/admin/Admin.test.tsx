@@ -44,6 +44,12 @@ const bob: AdminUserDto = {
 const annaDetail: AdminUserDetailDto = {
   ...anna,
   mfaEnabled: false,
+  consents: [
+    { key: 'privacy', givenAt: '2026-01-05T10:00:00.000Z', version: null, currentVersion: null },
+    { key: 'ai', givenAt: '2026-02-01T10:00:00.000Z', version: 1, currentVersion: 2 },
+    { key: 'ai_photo', givenAt: null, version: null, currentVersion: 1 },
+    { key: 'ai_describe', givenAt: null, version: null, currentVersion: 1 },
+  ],
   features: [
     {
       key: 'ai_analysis',
@@ -158,6 +164,16 @@ describe('user detail', () => {
     const facts = within(screen.getByRole('region', { name: 'Account' }));
     expect(facts.getByText('12')).toBeInTheDocument();
     expect(facts.getByText('Europe/Berlin')).toBeInTheDocument();
+  });
+
+  it('shows consents with outdated versions', async () => {
+    mockDetail();
+    renderApp(`/admin/users/${anna.id}`);
+    await screen.findByRole('heading', { name: 'Anna' });
+    const consents = within(screen.getByRole('region', { name: 'Consents' }));
+    expect(consents.getByText('Privacy policy')).toBeInTheDocument();
+    expect(consents.getByText(/outdated, current is version 2/)).toBeInTheDocument();
+    expect(consents.getAllByText('Not given')).toHaveLength(2);
   });
 
   it('sends only the changed fields', async () => {

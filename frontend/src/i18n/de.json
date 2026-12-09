@@ -450,6 +450,17 @@
       "saved": "Gespeichert",
       "emailHint": "Eine geänderte E-Mail-Adresse muss vom Nutzer bestätigt werden. Alle Sitzungen werden beendet.",
       "facts": "Konto",
+      "consentsTitle": "Einwilligungen",
+      "consents": {
+        "privacy": "Datenschutzerklärung",
+        "ai": "KI-Analyse",
+        "ai_photo": "KI-Fotoerkennung",
+        "ai_describe": "KI-Mahlzeitenbeschreibung"
+      },
+      "consentGiven": "Erteilt am {{date}}",
+      "consentVersion": "Version {{version}}",
+      "consentOutdated": "veraltet, aktuell ist Version {{current}}",
+      "consentNone": "Nicht erteilt",
       "verified": "E-Mail bestätigt",
       "yes": "Ja",
       "no": "Nein",

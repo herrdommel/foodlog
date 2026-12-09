@@ -8,6 +8,7 @@ Notes for developers and Claude. Read before changing admin features, account de
 - Audit log (`admin_audit`) references people by id only (`actor_id`, `target_user_id`, both `ON DELETE SET NULL`). Names and emails are resolved when the log is read, so they follow changes and disappear with a deleted account. `detail` may only hold non-personal values (setting values, feature keys). Never write email addresses or names into the log.
 - Admins cannot demote or deactivate themselves (`cannot_modify_self`), so no admin can remove the last admin through the admin API. The one remaining way to lose the last admin is self-deletion, which `POST /api/me/delete` blocks (`last_admin`).
 - Changing a user's email as admin sets it unverified, ends all sessions and mails a verification link to the new address. Deactivating ends all sessions.
+- The user detail shows the user's consents (`consents` in `AdminUserDetailDto`): privacy policy date plus the three AI consents with version and date, flagged outdated when the version is below the current one. Add new consents to `toAdminUserDetail`.
 - Password help is always a reset link (email, or shown once for the admin to hand over), never a password chosen by the admin.
 - Invitation links are only returned at creation (only the hash is stored). Public registration is a setting (`public_registration`, default off). Feature flags: global switch beats per-user override (see "Feature flags").
 

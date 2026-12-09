@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { Fragment, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { AdminUserDetailDto } from '@foodlog/shared';
@@ -264,6 +264,53 @@ function FactsCard({ user }: { user: AdminUserDetailDto }) {
   );
 }
 
+function ConsentsCard({ user }: { user: AdminUserDetailDto }) {
+  const { t, i18n } = useTranslation();
+  const format = new Intl.DateTimeFormat(i18n.language, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  });
+  return (
+    <Card title={t('admin.detail.consentsTitle')}>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+        {user.consents.map((consent) => {
+          const outdated =
+            consent.givenAt !== null &&
+            consent.currentVersion !== null &&
+            consent.version !== consent.currentVersion;
+          return (
+            <Fragment key={consent.key}>
+              <dt className="text-fg/75">{t(`admin.detail.consents.${consent.key}`)}</dt>
+              <dd>
+                {consent.givenAt === null ? (
+                  t('admin.detail.consentNone')
+                ) : (
+                  <>
+                    {t('admin.detail.consentGiven', {
+                      date: format.format(new Date(consent.givenAt)),
+                    })}
+                    {consent.version !== null && (
+                      <span className="text-fg/75">
+                        {' · '}
+                        {t('admin.detail.consentVersion', { version: consent.version })}
+                      </span>
+                    )}
+                    {outdated && (
+                      <span className="block text-fg/75">
+                        {t('admin.detail.consentOutdated', { current: consent.currentVersion })}
+                      </span>
+                    )}
+                  </>
+                )}
+              </dd>
+            </Fragment>
+          );
+        })}
+      </dl>
+    </Card>
+  );
+}
+
 export function AdminUserDetailPage() {
   const { t } = useTranslation();
   const { id = '' } = useParams();
@@ -280,6 +327,7 @@ export function AdminUserDetailPage() {
         <>
           <h2 className="text-xl font-semibold">{user.data.name}</h2>
           <FactsCard user={user.data} />
+          <ConsentsCard user={user.data} />
           <ProfileCard user={user.data} isSelf={me?.user.id === user.data.id} />
           <ResetCard user={user.data} />
           {me?.user.id !== user.data.id && <MfaResetCard user={user.data} />}

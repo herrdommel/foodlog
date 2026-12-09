@@ -450,6 +450,17 @@
       "saved": "Saved",
       "emailHint": "A changed email address must be confirmed by the user. All sessions are ended.",
       "facts": "Account",
+      "consentsTitle": "Consents",
+      "consents": {
+        "privacy": "Privacy policy",
+        "ai": "AI analysis",
+        "ai_photo": "AI photo recognition",
+        "ai_describe": "AI meal description"
+      },
+      "consentGiven": "Given on {{date}}",
+      "consentVersion": "version {{version}}",
+      "consentOutdated": "outdated, current is version {{current}}",
+      "consentNone": "Not given",
       "verified": "Email confirmed",
       "yes": "Yes",
       "no": "No",

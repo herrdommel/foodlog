@@ -65,8 +65,18 @@ export interface AdminUserFeatureDto {
   effective: boolean;
 }
 
+export type ConsentKey = 'privacy' | 'ai' | 'ai_photo' | 'ai_describe';
+
+export interface AdminConsentDto {
+  key: ConsentKey;
+  givenAt: string | null;
+  version: number | null;
+  currentVersion: number | null;
+}
+
 export interface AdminUserDetailDto extends AdminUserDto {
   mfaEnabled: boolean;
+  consents: AdminConsentDto[];
   features: AdminUserFeatureDto[];
 }
 

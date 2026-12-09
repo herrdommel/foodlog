@@ -1,7 +1,13 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
-import type { AdminUserDetailDto, CreatedInviteDto } from '@foodlog/shared';
-import { users } from '../src/db/schema.ts';
+import {
+  AI_CONSENT_VERSION,
+  AI_DESCRIBE_CONSENT_VERSION,
+  AI_PHOTO_CONSENT_VERSION,
+  type AdminUserDetailDto,
+  type CreatedInviteDto,
+} from '@foodlog/shared';
+import { aiSettings, users } from '../src/db/schema.ts';
 import {
   createTestApp,
   get,
@@ -125,6 +131,27 @@ describe('user list and detail', () => {
       override: null,
       effective: false,
     });
+  });
+
+  it('returns the consents with their versions', async () => {
+    const body = await detail();
+    expect(body.consents.map((c) => c.key)).toEqual(['privacy', 'ai', 'ai_photo', 'ai_describe']);
+    expect(body.consents[0]!.givenAt).not.toBeNull();
+    expect(body.consents.slice(1)).toEqual([
+      { key: 'ai', givenAt: null, version: null, currentVersion: AI_CONSENT_VERSION },
+      { key: 'ai_photo', givenAt: null, version: null, currentVersion: AI_PHOTO_CONSENT_VERSION },
+      {
+        key: 'ai_describe',
+        givenAt: null,
+        version: null,
+        currentVersion: AI_DESCRIBE_CONSENT_VERSION,
+      },
+    ]);
+
+    await t.db.insert(aiSettings).values({ userId, consentVersion: 1, consentAt: new Date() });
+    const after = await detail();
+    expect(after.consents[1]).toMatchObject({ key: 'ai', version: 1 });
+    expect(after.consents[1]!.givenAt).not.toBeNull();
   });
 
   it('returns 404 for unknown users and 400 for malformed ids', async () => {

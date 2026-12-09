@@ -1,13 +1,18 @@
 import { count, eq, inArray } from 'drizzle-orm';
 import {
+  AI_CONSENT_VERSION,
+  AI_DESCRIBE_CONSENT_VERSION,
+  AI_PHOTO_CONSENT_VERSION,
   FEATURE_DEFAULTS,
   FEATURE_KEYS,
   resolveFlag,
+  type AdminConsentDto,
   type AdminUserDetailDto,
   type AdminUserDto,
 } from '@foodlog/shared';
 import type { Database } from '../db/client.ts';
 import {
+  aiSettings,
   entries,
   featureFlags,
   mfaTotp,
@@ -50,16 +55,40 @@ export async function toAdminUsers(db: Database, rows: UserRow[]): Promise<Admin
 }
 
 export async function toAdminUserDetail(db: Database, row: UserRow): Promise<AdminUserDetailDto> {
-  const [[dto], flags, overrides, [totp], keys] = await Promise.all([
+  const [[dto], flags, overrides, [totp], keys, [ai]] = await Promise.all([
     toAdminUsers(db, [row]),
     db.select().from(featureFlags),
     db.select().from(userFeatureOverrides).where(eq(userFeatureOverrides.userId, row.id)),
     db.select().from(mfaTotp).where(eq(mfaTotp.userId, row.id)),
     db.select({ id: passkeys.id }).from(passkeys).where(eq(passkeys.userId, row.id)),
+    db.select().from(aiSettings).where(eq(aiSettings.userId, row.id)),
   ]);
+  const consent = (
+    key: AdminConsentDto['key'],
+    givenAt: Date | null | undefined,
+    version: number | null | undefined,
+    currentVersion: number | null,
+  ): AdminConsentDto => ({
+    key,
+    givenAt: givenAt?.toISOString() ?? null,
+    version: version ?? null,
+    currentVersion,
+  });
+  const consents = [
+    consent('privacy', row.privacyConsentAt, null, null),
+    consent('ai', ai?.consentAt, ai?.consentVersion, AI_CONSENT_VERSION),
+    consent('ai_photo', ai?.photoConsentAt, ai?.photoConsentVersion, AI_PHOTO_CONSENT_VERSION),
+    consent(
+      'ai_describe',
+      ai?.describeConsentAt,
+      ai?.describeConsentVersion,
+      AI_DESCRIBE_CONSENT_VERSION,
+    ),
+  ];
   return {
     ...dto!,
     mfaEnabled: Boolean(totp?.confirmedAt) || keys.length > 0,
+    consents,
     features: FEATURE_KEYS.map((key) => {
       const flag = flags.find((item) => item.key === key);
       const override = overrides.find((item) => item.key === key)?.enabled ?? null;
