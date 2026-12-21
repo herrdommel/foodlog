@@ -17,6 +17,7 @@ LABEL org.opencontainers.image.licenses="AGPL-3.0-or-later"
 ENV NODE_ENV=production
 WORKDIR /app
 # The node image lags behind Alpine: OpenSSL 3.5.9-r0 (CVE-2026-124709) and busybox 1.37.0-r31 (CVE-2026-140044) are fixed in later packages. Drop this once the base image has caught up.
+ARG APK_CACHE_BUST
 RUN apk upgrade --no-cache libssl3 libcrypto3 busybox busybox-binsh ssl_client
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 COPY LICENSE ./
