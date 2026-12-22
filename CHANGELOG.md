@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.1](https://github.com/herrdommel/foodlog/compare/v1.5.0...v1.5.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **docker:** bust apk cache layer in image builds ([b742ce2](https://github.com/herrdommel/foodlog/commit/b742ce2d83ab3ad85a35089bf5f40139c545d0d3))
+
 ## [1.5.0](https://github.com/herrdommel/foodlog/compare/v1.4.0...v1.5.0) (2026-12-09)
 
 
