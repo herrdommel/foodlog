@@ -18,18 +18,18 @@
     "retention:run": "tsx --env-file-if-exists=../.env src/cli/retention.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.23.0",
+    "@anthropic-ai/sdk": "^1.25.0",
     "@fastify/cookie": "^11.1.6",
     "@fastify/helmet": "^13.2.1",
     "@fastify/multipart": "^10.1.10",
-    "@fastify/rate-limit": "^11.3.0",
+    "@fastify/rate-limit": "^11.3.1",
     "@simplewebauthn/server": "14.2.1",
     "argon2": "^0.45.3",
     "drizzle-orm": "^0.45.4",
     "fastify": "^5.12.10",
     "mysql2": "^3.27.0",
     "nodemailer": "^10.6.8",
-    "openai": "^7.79.0",
+    "openai": "^7.82.1",
     "otplib": "13.6.0",
     "sharp": "^0.35.6",
     "zod": "^4.6.7"
@@ -40,7 +40,7 @@
     "@types/nodemailer": "^8.0.2",
     "drizzle-kit": "^0.31.11",
     "esbuild": "^0.28.2",
-    "tsx": "^4.23.16",
+    "tsx": "^4.23.18",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   }
